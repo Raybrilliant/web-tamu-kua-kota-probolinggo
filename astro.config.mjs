@@ -13,4 +13,9 @@ export default defineConfig({
     host: true,
     port: 4321,
   },
+  security: {
+    // Reverse proxy Dokploy mengubah host/proto internal, sehingga Origin browser
+    // tidak sama dengan request.url. Cookie sesi sudah SameSite=Lax + HttpOnly.
+    checkOrigin: false
+  },
 });
