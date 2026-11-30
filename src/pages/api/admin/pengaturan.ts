@@ -7,6 +7,7 @@ import {
   getBackgroundImageUrl,
   getCustomBackgroundPath,
   getUploadDir,
+  isActiveKuaManagedByEnv,
   KUA_LIST,
   resetCustomBackground,
   setActiveKuaConfig,
@@ -36,6 +37,7 @@ export const GET: APIRoute = async ({ cookies }) => {
       success: true,
       data: {
         activeKua: getActiveKuaConfig(),
+        activeKuaManagedByEnv: isActiveKuaManagedByEnv(),
         options: KUA_LIST,
         backgroundUrl: getBackgroundImageUrl(),
         hasCustomBackground: Boolean(getCustomBackgroundPath())
@@ -125,6 +127,19 @@ export const POST: APIRoute = async ({ request, cookies }) => {
         }),
         {
           status: 200,
+          headers: { 'Content-Type': 'application/json' }
+        }
+      );
+    }
+
+    if (isActiveKuaManagedByEnv()) {
+      return new Response(
+        JSON.stringify({
+          success: false,
+          message: 'KUA aktif dikelola lewat environment ACTIVE_KUA. Ubah variabel tersebut di environment deployment.'
+        }),
+        {
+          status: 409,
           headers: { 'Content-Type': 'application/json' }
         }
       );

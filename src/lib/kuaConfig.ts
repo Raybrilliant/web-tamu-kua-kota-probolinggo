@@ -66,7 +66,22 @@ export function isKuaValue(value: string): boolean {
   return KUA_LIST.some((k) => k.value === value);
 }
 
+/**
+ * KUA dari environment (mis. .env / environment Dokploy).
+ * Jika diisi, nilai ini mengalahkan pengaturan KUA di panel admin.
+ */
+export function getEnvActiveKua(): KuaOption | null {
+  return matchKuaOption(process.env.ACTIVE_KUA || process.env.KUA_ACTIVE || '');
+}
+
+export function isActiveKuaManagedByEnv(): boolean {
+  return Boolean(getEnvActiveKua());
+}
+
 export function getActiveKuaConfig(): KuaOption {
+  const envKua = getEnvActiveKua();
+  if (envKua) return envKua;
+
   try {
     const settings = getSettings();
     return findKuaOption(settings.active_kua || settings.instansi || 'KUA Wonoasih');

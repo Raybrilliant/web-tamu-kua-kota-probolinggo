@@ -52,6 +52,21 @@ Aplikasi web modern untuk pencatatan buku tamu dan pelaporan pengaduan masyaraka
 
 ---
 
+## ⚙️ Konfigurasi Environment (`.env`)
+
+Salin `.env.example` menjadi `.env`, lalu sesuaikan:
+
+```bash
+ACTIVE_KUA=KUA Wonoasih
+```
+
+- `ACTIVE_KUA` opsional. Jika diisi, KUA aktif portal **mengalahkan** pengaturan di panel admin dan form KUA di panel menjadi read-only.
+- Pilihan: `KUA Wonoasih`, `KUA Kedopok`, `KUA Kanigaran`, `KUA Kademangan`, `KUA Mayangan`.
+- Di deployment (Dokploy), set variabel yang sama di **Environment** aplikasi, bukan hanya di file `.env`.
+- Opsional: `API_BASE_URL`, `SESSION_SECRET`.
+
+---
+
 ## 🚀 Panduan Menjalankan Aplikasi
 
 ### 1. Mode Pengembangan (Development)
