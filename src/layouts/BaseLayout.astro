@@ -1,0 +1,179 @@
+---
+import '../styles/global.css';
+import { getActiveKuaConfig, getBackgroundImageUrl } from '@/lib/kuaConfig';
+import type { KuaOption } from '@/lib/kuaConfig';
+
+interface Props {
+  title?: string;
+  description?: string;
+  showNav?: boolean;
+  showFooter?: boolean;
+  kua?: KuaOption;
+}
+
+const {
+  title: customTitle,
+  description: customDescription,
+  showNav = true,
+  showFooter = true,
+  kua
+} = Astro.props;
+
+const activeKua = kua || getActiveKuaConfig();
+const bgImageUrl = getBackgroundImageUrl();
+
+const title = customTitle || `SI-TERPADU - ${activeKua.fullLabel}`;
+const description = customDescription || `Sistem Informasi Buku Tamu Digital & Layanan Pengaduan ${activeKua.value}`;
+---
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/png" href="/logo-kemenag.png" />
+  <meta name="description" content={description} />
+  <title>{title}</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- BOOTSTRAP 5.3 & ICONS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+  <!-- SweetAlert2 & Canvas Confetti -->
+  <script is:inline src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script is:inline src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+
+  <style>
+    body {
+      background-color: transparent !important;
+    }
+    .glass-navbar-wrap {
+      background: rgba(8, 59, 34, 0.92);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.25);
+    }
+    .glass-navbar-slim {
+      height: 58px;
+    }
+    .mobile-info-strip {
+      height: 28px;
+      background: rgba(4, 34, 19, 0.92);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .main-content-pad {
+      padding-top: 94px;
+    }
+    @media (min-width: 768px) {
+      .glass-navbar-slim {
+        height: 60px;
+      }
+      .main-content-pad {
+        padding-top: 66px;
+      }
+    }
+    @media (max-width: 575.98px) {
+      .brand-title-sibuta {
+        font-size: 1rem !important;
+      }
+      .brand-subtitle-kua {
+        font-size: 0.6rem !important;
+      }
+    }
+  </style>
+</head>
+<body class="d-flex flex-column min-vh-100">
+
+  <!-- Latar Belakang 2D Foto KUA (Ringan & Cepat) -->
+  <div class="bg-kua-animated" style="background: #064e3b;">
+    <img src={bgImageUrl} alt={activeKua.fullLabel} style="width: 100%; height: 100%; object-fit: cover; object-position: center; display: block;" />
+    <div style="position: absolute; inset: 0; background: linear-gradient(180deg, rgba(6, 48, 28, 0.50) 0%, rgba(4, 34, 20, 0.72) 100%);"></div>
+  </div>
+
+  <!-- NAVBAR RAMPING RESPONSIF -->
+  <header class="fixed-top glass-navbar-wrap" hidden={!showNav}>
+      <nav class="navbar navbar-dark glass-navbar-slim p-0 px-3 px-md-4">
+        <div class="container-fluid d-flex align-items-center justify-content-between p-0 h-100 gap-2">
+
+          <!-- 1. POJOK KIRI: Logo Kemenag, sampingnya SI-TERPADU, dan dibawahnya nama KUA aktif -->
+          <a class="navbar-brand d-flex align-items-center m-0 text-decoration-none flex-shrink-0" href="/">
+            <img src="/logo-kemenag.png" alt="Logo Kemenag" width="32" height="32" style="object-fit: contain; margin-right: 10px; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));">
+            <div class="d-flex flex-column justify-content-center">
+              <span class="fw-bold text-white mb-0 brand-title-sibuta" style="font-size: 1.15rem; letter-spacing: 0.8px; line-height: 1;">SI-TERPADU</span>
+              <span class="text-white brand-subtitle-kua" style="font-size: 0.68rem; font-weight: 600; letter-spacing: 0.5px; color: #ffffff !important; line-height: 1.2; margin-top: 2px;">{activeKua.fullLabel.toUpperCase()}</span>
+            </div>
+          </a>
+
+          <!-- 2. TENGAH (Desktop/Tablet): Info Berjalan (Marquee) Digabung Jam Pelayanan -->
+          <div class="flex-grow-1 mx-2 mx-lg-3 d-none d-md-flex align-items-center px-2.5 rounded-pill shadow-sm" style="background: rgba(0, 0, 0, 0.25); border: 1px solid rgba(255, 255, 255, 0.12); height: 32px; overflow: hidden; max-width: 600px;">
+            <span class="badge rounded-pill bg-success fw-bold px-2 py-0.5 me-2 flex-shrink-0" style="font-size: 0.65rem; background-color: #059669 !important;">
+              <i class="bi bi-megaphone-fill me-1"></i> INFO
+            </span>
+            <marquee scrollamount="5" class="text-white small m-0" style="font-size: 0.78rem; line-height: 32px;">
+              🟢 Jam Pelayanan: Senin - Kamis 07.30 - 16.00 WIB, Jum'at 07.30 - 16.30 WIB &bull; Selamat Datang di SI-TERPADU (Sistem Informasi Buku Tamu Digital &amp; Pengaduan) Kota Probolinggo &bull; Silakan mengisi daftar hadir sesuai keperluan layanan Anda.
+            </marquee>
+          </div>
+
+          <!-- 3. POJOK KANAN: Jam Realtime & Tombol Admin -->
+          <div class="d-flex align-items-center gap-2 flex-shrink-0">
+            <!-- Jam Realtime Tunggal (Polosan Bersih) -->
+            <div class="d-none d-lg-flex align-items-center text-white text-opacity-90 me-2" style="font-size: 0.82rem; font-weight: 500;">
+              <span id="navClock"><i class="bi bi-clock me-1 text-white-50"></i> Memuat waktu...</span>
+            </div>
+
+            <!-- Tombol Admin di Paling Pojok Kanan -->
+            <a href="/login" class="btn btn-outline-light btn-sm rounded-pill px-3 shadow-sm d-flex align-items-center gap-1.5 fw-semibold" style="font-size: 0.78rem; height: 32px; border-color: rgba(255, 255, 255, 0.35);">
+              <i class="bi bi-shield-lock-fill text-warning"></i>
+              <span>Admin</span>
+            </a>
+          </div>
+
+        </div>
+      </nav>
+
+      <!-- Info Berjalan khusus HP (Mobile Strip agar tidak sempit di navbar atas) -->
+      <div class="d-flex d-md-none align-items-center px-3 mobile-info-strip">
+        <span class="badge rounded-pill bg-success fw-bold px-2 py-0 me-2 flex-shrink-0" style="font-size: 0.6rem; background-color: #059669 !important; line-height: 1.4;">
+          INFO
+        </span>
+        <marquee scrollamount="4" class="text-white m-0" style="font-size: 0.72rem; line-height: 28px;">
+          🟢 Jam Pelayanan: Senin - Kamis 07.30 - 16.00 WIB, Jum'at 07.30 - 16.30 WIB &bull; Selamat Datang di SI-TERPADU Kota Probolinggo.
+        </marquee>
+      </div>
+  </header>
+
+  <!-- Konten Utama Halaman -->
+  <main class={`flex-grow-1 ${showNav ? "main-content-pad" : ""}`}>
+    <slot />
+  </main>
+
+  <!-- FOOTER COPYRIGHT DITENGAH -->
+  <footer class="glass-footer text-center py-3 mt-auto" hidden={!showFooter}>
+      <div class="container text-center">
+        <span>&copy; {new Date().getFullYear()} <strong>SI-TERPADU</strong> - {activeKua.fullLabel}. Build with <a href="/tim-developer" class="text-white text-decoration-none fw-bold">AMIK</a> Taruna</span>
+      </div>
+  </footer>
+
+  <!-- Bootstrap 5 Bundle JS -->
+  <script is:inline src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script is:inline>
+    // Satu-satunya Jam Realtime Aktif
+    function updateNavbarClock() {
+      const el = document.getElementById('navClock');
+      if (!el) return;
+      const now = new Date();
+      const options = { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' };
+      el.innerHTML = `<i class="bi bi-clock me-1 text-white-50"></i> ${now.toLocaleDateString('id-ID', options)} &bull; ${now.toLocaleTimeString('id-ID')} WIB`;
+    }
+    setInterval(updateNavbarClock, 1000);
+    updateNavbarClock();
+  </script>
+</body>
+</html>

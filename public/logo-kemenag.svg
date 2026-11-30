@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="100%" height="100%">
+  <!-- Background Shield (Pentagon) -->
+  <defs>
+    <linearGradient id="shieldGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0b683a" />
+      <stop offset="100%" stop-color="#044322" />
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fde047" />
+      <stop offset="50%" stop-color="#eab308" />
+      <stop offset="100%" stop-color="#ca8a04" />
+    </linearGradient>
+    <linearGradient id="glowGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.3" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+
+  <!-- Outer Pentagon Shield -->
+  <polygon points="100,10 185,45 155,160 100,192 45,160 15,45" fill="url(#shieldGrad)" stroke="url(#goldGrad)" stroke-width="6" stroke-linejoin="round" />
+  
+  <!-- Inner Rim -->
+  <polygon points="100,20 173,50 147,152 100,180 53,152 27,50" fill="none" stroke="#fef08a" stroke-width="2" opacity="0.6" />
+
+  <!-- Radiating Rays / Sunburst -->
+  <g stroke="url(#goldGrad)" stroke-width="1.5" opacity="0.4">
+    <line x1="100" y1="100" x2="100" y2="40" />
+    <line x1="100" y1="100" x2="140" y2="50" />
+    <line x1="100" y1="100" x2="160" y2="80" />
+    <line x1="100" y1="100" x2="155" y2="120" />
+    <line x1="100" y1="100" x2="60" y2="50" />
+    <line x1="100" y1="100" x2="40" y2="80" />
+    <line x1="100" y1="100" x2="45" y2="120" />
+  </g>
+
+  <!-- Golden 5-pointed Star at Top -->
+  <polygon points="100,34 104,46 117,46 106,53 110,65 100,57 90,65 94,53 83,46 96,46" fill="url(#goldGrad)" stroke="#a16207" stroke-width="1" />
+
+  <!-- Scales of Justice (Timbangan Keadilan) -->
+  <g fill="url(#goldGrad)" stroke="#a16207" stroke-width="1">
+    <!-- Beam -->
+    <rect x="62" y="72" width="76" height="4" rx="2" />
+    <circle cx="100" cy="74" r="5" />
+    <!-- Left Scale -->
+    <line x1="72" y1="76" x2="60" y2="95" stroke="#facc15" stroke-width="1.5" />
+    <line x1="72" y1="76" x2="84" y2="95" stroke="#facc15" stroke-width="1.5" />
+    <path d="M 54 95 Q 72 108 90 95 Z" />
+    <!-- Right Scale -->
+    <line x1="128" y1="76" x2="116" y2="95" stroke="#facc15" stroke-width="1.5" />
+    <line x1="128" y1="76" x2="140" y2="95" stroke="#facc15" stroke-width="1.5" />
+    <path d="M 110 95 Q 128 108 146 95 Z" />
+  </g>
+
+  <!-- Open Holy Book (Kitab Suci Terbuka) -->
+  <g transform="translate(100, 122)">
+    <!-- Pages -->
+    <path d="M -38 -8 C -18 -15, -4 -6, 0 0 C 4 -6, 18 -15, 38 -8 L 38 16 C 18 10, 4 18, 0 24 C -4 18, -18 10, -38 16 Z" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5" />
+    <line x1="0" y1="0" x2="0" y2="24" stroke="#059669" stroke-width="2" />
+    <!-- Lines on Book Pages -->
+    <line x1="-30" y1="-2" x2="-8" y2="-2" stroke="#cbd5e1" stroke-width="1.5" />
+    <line x1="-30" y1="4" x2="-8" y2="4" stroke="#cbd5e1" stroke-width="1.5" />
+    <line x1="-30" y1="10" x2="-8" y2="10" stroke="#cbd5e1" stroke-width="1.5" />
+    <line x1="8" y1="-2" x2="30" y2="-2" stroke="#cbd5e1" stroke-width="1.5" />
+    <line x1="8" y1="4" x2="30" y2="4" stroke="#cbd5e1" stroke-width="1.5" />
+    <line x1="8" y1="10" x2="30" y2="10" stroke="#cbd5e1" stroke-width="1.5" />
+  </g>
+
+  <!-- Golden Ribbon / Banner (Pita Ikhlas Beramal) -->
+  <g transform="translate(100, 160)">
+    <path d="M -60 0 C -25 10, 25 10, 60 0 L 52 14 C 25 22, -25 22, -52 14 Z" fill="url(#goldGrad)" stroke="#a16207" stroke-width="1" />
+    <!-- Ribbon Ends -->
+    <polygon points="-60,0 -52,14 -68,18 -64,7" fill="#ca8a04" />
+    <polygon points="60,0 52,14 68,18 64,7" fill="#ca8a04" />
+    <!-- Text -->
+    <text x="0" y="11" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="7.5" font-weight="900" fill="#044322" text-anchor="middle" letter-spacing="1">IKHLAS BERAMAL</text>
+  </g>
+</svg>

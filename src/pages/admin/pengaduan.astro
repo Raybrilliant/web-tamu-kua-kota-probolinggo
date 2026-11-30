@@ -1,0 +1,323 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import { getAdminSession, getAdminToken } from '@/lib/auth';
+import { remoteApiFetch } from '@/lib/remoteApi';
+import { resolveUserKuaFilter } from '@/lib/wonoasihFilter';
+import { findKuaOption } from '@/lib/kuaConfig';
+
+const token = getAdminToken(Astro.cookies);
+const sessionUser = getAdminSession(Astro.cookies);
+const kuaFilter = resolveUserKuaFilter(sessionUser);
+const reportKua = kuaFilter ? findKuaOption(kuaFilter) : null;
+const reportName = reportKua?.value || 'Kota Probolinggo';
+const reportLabel = reportKua?.fullLabel || 'Kota Probolinggo';
+
+const search = Astro.url.searchParams.get('q') || '';
+const status = Astro.url.searchParams.get('s') || 'all';
+const tipe = Astro.url.searchParams.get('t') || 'all';
+
+const params = new URLSearchParams({ limit: '50' });
+if (kuaFilter) params.set('kua', kuaFilter);
+if (search) params.set('q', search);
+if (status !== 'all') params.set('status', status);
+if (tipe !== 'all') params.set('tipe', tipe);
+
+const res = await remoteApiFetch(`/api/v1/pengaduan/?${params.toString()}`, { token });
+const complaints: any[] = Array.isArray(res.data?.data) ? res.data.data : [];
+const totalRecords = Number(res.data?.pagination?.total ?? complaints.length);
+---
+
+<AdminLayout title="Data Pengaduan Masyarakat" activeTab="pengaduan">
+  <!-- Header & Toolbar -->
+  <div class="card-modern p-4 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+      <div>
+        <h5 class="fw-bold mb-1 text-dark">Data Pengaduan &amp; Aspirasi Masyarakat</h5>
+        <div class="text-muted small">Total <strong>{totalRecords}</strong> laporan pengaduan ditemukan dari API Kemenag</div>
+      </div>
+
+      <!-- Export Buttons -->
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-3 py-1.5 fw-semibold d-flex align-items-center gap-1.5" onclick="exportToExcel()">
+          <i class="bi bi-file-earmark-excel-fill"></i>
+          <span>Unduh Excel (.xlsx)</span>
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3 py-1.5 fw-semibold d-flex align-items-center gap-1.5" onclick="exportToPDF()">
+          <i class="bi bi-file-earmark-pdf-fill"></i>
+          <span>Unduh PDF (.pdf)</span>
+        </button>
+      </div>
+    </div>
+
+    <hr class="my-3 opacity-25">
+
+    <!-- Filters -->
+    <form method="GET" class="row g-2 align-items-center">
+      <div class="col-md-4">
+        <div class="input-group input-group-sm">
+          <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-search"></i></span>
+          <input type="text" name="q" class="form-control border-start-0 rounded-end-pill" placeholder="Cari tiket atau isi pengaduan..." value={search} />
+        </div>
+      </div>
+
+      <div class="col-6 col-md-3">
+        <select name="t" class="form-select form-select-sm rounded-pill" onchange="this.form.submit()">
+          <option value="all" selected={tipe === 'all'}>Semua Tipe</option>
+          <option value="Layanan" selected={tipe === 'Layanan'}>Layanan</option>
+          <option value="Korupsi" selected={tipe === 'Korupsi'}>Korupsi</option>
+          <option value="Isi Manual" selected={tipe === 'Isi Manual'}>Isi Manual</option>
+        </select>
+      </div>
+
+      <div class="col-6 col-md-3">
+        <select name="s" class="form-select form-select-sm rounded-pill" onchange="this.form.submit()">
+          <option value="all" selected={status === 'all'}>Semua Status</option>
+          <option value="Baru" selected={status === 'Baru'}>Baru</option>
+          <option value="Diproses" selected={status === 'Diproses'}>Diproses</option>
+          <option value="Selesai" selected={status === 'Selesai'}>Selesai</option>
+        </select>
+      </div>
+
+      <div class="col-auto">
+        <button type="submit" class="btn btn-sm btn-dark rounded-pill px-3">Filter</button>
+        {(search || status !== 'all' || tipe !== 'all') && (
+          <a href="/admin/pengaduan" class="btn btn-sm btn-link text-muted text-decoration-none">Reset</a>
+        )}
+      </div>
+    </form>
+  </div>
+
+  <!-- Table -->
+  <div class="card-modern overflow-hidden">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0" id="tablePengaduan" style="font-size: 0.88rem;">
+        <thead class="table-light">
+          <tr>
+            <th class="ps-4">No</th>
+            <th>No. Tiket</th>
+            <th>Waktu Masuk</th>
+            <th>Tipe &amp; KUA</th>
+            <th>Deskripsi Pengaduan</th>
+            <th>Dokumen</th>
+            <th>Status</th>
+            <th class="text-end pe-4">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {complaints.length === 0 ? (
+            <tr>
+              <td colspan="8" class="text-center py-5 text-muted">
+                <i class="bi bi-inbox fs-1 d-block mb-2 text-secondary opacity-50"></i>
+                Tidak ada data pengaduan ditemukan dari API.
+              </td>
+            </tr>
+          ) : (
+            complaints.map((c, idx) => {
+              const ticket = c.ticketCode || c.ticketId || c.kodeTiket || `#${c.id}`;
+              const docs = Array.isArray(c.dokumen) ? c.dokumen : [];
+              const st = c.status || 'Baru';
+              const stLower = String(st).toLowerCase();
+
+              return (
+                <tr>
+                  <td class="ps-4 fw-bold text-muted">{idx + 1}</td>
+                  <td>
+                    <span class="badge bg-light text-dark border font-monospace" style="font-size: 0.74rem;">{ticket}</span>
+                  </td>
+                  <td>
+                    <div class="fw-semibold text-dark" style="font-size: 0.8rem;">
+                      {c.createdAt ? new Date(c.createdAt).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '-'}
+                    </div>
+                    <div class="text-muted small" style="font-size: 0.7rem;">
+                      {c.createdAt ? new Date(c.createdAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB' : ''}
+                    </div>
+                  </td>
+                  <td>
+                    <div class="fw-bold text-dark">{c.tipe || 'Layanan'}</div>
+                    <div class="text-muted small" style="font-size: 0.72rem;">{c.kua || 'Kantor Kemenag'}</div>
+                  </td>
+                  <td>
+                    <div class="text-secondary small text-wrap" style="max-width: 260px;">
+                      {c.deskripsi || '-'}
+                    </div>
+                    {c.catatan && (
+                      <div class="text-success small mt-1" style="font-size: 0.72rem;">
+                        <strong>Catatan:</strong> {c.catatan}
+                      </div>
+                    )}
+                  </td>
+                  <td>
+                    {docs.length > 0 ? (
+                      <a href={docs[0].url} target="_blank" class="btn btn-sm btn-light border rounded-pill px-2 py-0.5 small text-primary text-decoration-none">
+                        <i class="bi bi-paperclip me-1"></i>{docs.length} File
+                      </a>
+                    ) : (
+                      <span class="text-muted small">-</span>
+                    )}
+                  </td>
+                  <td>
+                    <span class={`badge rounded-pill px-2.5 py-1 ${
+                      stLower === 'selesai' ? 'bg-success' :
+                      stLower === 'diproses' ? 'bg-warning text-dark' :
+                      stLower === 'ditolak' ? 'bg-secondary' : 'bg-danger'
+                    }`} style="font-size: 0.75rem;">
+                      {st}
+                    </span>
+                  </td>
+                  <td class="text-end pe-4">
+                    <div class="d-flex align-items-center justify-content-end gap-1">
+                      <button type="button" class="btn btn-sm btn-light border rounded-pill px-2 py-1 text-primary small d-inline-flex align-items-center gap-1" style="font-size: 0.75rem;" onclick={`openTindakLanjutModal('${encodeURIComponent(String(c.id))}', '${encodeURIComponent(ticket)}', '${encodeURIComponent(st)}', '${encodeURIComponent(c.catatan || '')}', '${encodeURIComponent(c.deskripsi || '')}')`}>
+                        <i class="bi bi-pencil-square"></i>
+                        <span>Respon</span>
+                      </button>
+                      <button type="button" class="btn btn-sm btn-outline-danger rounded-circle p-1" title="Hapus Pengaduan" onclick={`hapusPengaduan('${encodeURIComponent(String(c.id))}', '${encodeURIComponent(ticket)}')`}>
+                        <i class="bi bi-trash"></i>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })
+          )}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script is:inline define:vars={{ reportName, reportLabel }}>
+    async function openTindakLanjutModal(encodedId, encodedTicket, encodedStatus, encodedCatatan, encodedDeskripsi) {
+      const id = decodeURIComponent(encodedId);
+      const ticket = decodeURIComponent(encodedTicket);
+      const status = decodeURIComponent(encodedStatus);
+      const catatan = decodeURIComponent(encodedCatatan);
+      const deskripsi = decodeURIComponent(encodedDeskripsi);
+
+      const { value: formValues } = await Swal.fire({
+        title: `Tindak Lanjut Pengaduan`,
+        html: `
+          <div style="text-align: left; font-size: 0.88rem; color: #334155;">
+            <div style="margin-bottom: 10px;">
+              <strong>Nomor Tiket:</strong> <span class="badge bg-light text-dark border">${ticket}</span>
+            </div>
+            <div style="background: #f8fafc; border: 1px solid #e2e8f0; padding: 10px; border-radius: 8px; margin-bottom: 14px; font-size: 0.82rem;">
+              <em>"${deskripsi}"</em>
+            </div>
+            <div style="margin-bottom: 12px;">
+              <label style="font-weight: 700; margin-bottom: 4px; display: block;">Perbarui Status:</label>
+              <select id="swalStatus" class="form-select form-select-sm" style="width: 100%; padding: 8px; border-radius: 8px; border: 1px solid #cbd5e1;">
+                <option value="Baru" ${status === 'Baru' ? 'selected' : ''}>Baru</option>
+                <option value="Diproses" ${status === 'Diproses' ? 'selected' : ''}>Diproses</option>
+                <option value="Selesai" ${status === 'Selesai' ? 'selected' : ''}>Selesai</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-weight: 700; margin-bottom: 4px; display: block;">Catatan Tindak Lanjut:</label>
+              <textarea id="swalCatatan" rows="3" style="width: 100%; padding: 8px; border-radius: 8px; border: 1px solid #cbd5e1; font-family: inherit; font-size: 0.85rem;" placeholder="Tuliskan catatan tindak lanjut resmi...">${catatan}</textarea>
+            </div>
+          </div>
+        `,
+        focusConfirm: false,
+        showCancelButton: true,
+        confirmButtonColor: '#059669',
+        cancelButtonColor: '#64748b',
+        confirmButtonText: 'Simpan Perubahan',
+        cancelButtonText: 'Batal',
+        preConfirm: () => {
+          return {
+            status: document.getElementById('swalStatus').value,
+            catatan: document.getElementById('swalCatatan').value.trim()
+          };
+        }
+      });
+
+      if (formValues) {
+        try {
+          const res = await fetch('/api/pengaduan', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id, status: formValues.status, catatan: formValues.catatan, message: formValues.catatan })
+          });
+          const result = await res.json();
+          if (res.ok && result.success) {
+            Swal.fire({
+              icon: 'success',
+              title: 'Tersimpan!',
+              text: 'Status dan catatan berhasil diperbarui.',
+              confirmButtonColor: '#059669',
+              timer: 1500
+            }).then(() => window.location.reload());
+          } else {
+            Swal.fire('Gagal', result.message || 'Gagal menyimpan.', 'error');
+          }
+        } catch (e) {
+          Swal.fire('Error', 'Kesalahan jaringan.', 'error');
+        }
+      }
+    }
+
+    async function hapusPengaduan(encodedId, encodedTicket) {
+      const id = decodeURIComponent(encodedId);
+      const ticket = decodeURIComponent(encodedTicket);
+      const confirmResult = await Swal.fire({
+        title: 'Hapus Pengaduan?',
+        text: `Hapus pengaduan nomor tiket "${ticket}" secara permanen?`,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#dc2626',
+        cancelButtonColor: '#64748b',
+        confirmButtonText: 'Ya, Hapus!',
+        cancelButtonText: 'Batal'
+      });
+
+      if (confirmResult.isConfirmed) {
+        try {
+          const res = await fetch('/api/pengaduan', {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id })
+          });
+          const result = await res.json();
+          if (res.ok && result.success) {
+            Swal.fire({
+              icon: 'success',
+              title: 'Terhapus!',
+              text: 'Laporan pengaduan berhasil dihapus.',
+              confirmButtonColor: '#059669',
+              timer: 1500
+            }).then(() => window.location.reload());
+          } else {
+            Swal.fire('Gagal', result.message || 'Tidak dapat menghapus.', 'error');
+          }
+        } catch (e) {
+          Swal.fire('Error', 'Kesalahan jaringan.', 'error');
+        }
+      }
+    }
+
+    function exportToExcel() {
+      const table = document.getElementById('tablePengaduan');
+      const wb = XLSX.utils.table_to_book(table, { sheet: "Pengaduan" });
+      const nowStr = new Date().toISOString().slice(0, 10);
+      XLSX.writeFile(wb, `Laporan_Pengaduan_${reportName}_${nowStr}.xlsx`);
+    }
+
+    function exportToPDF() {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF('l', 'mm', 'a4');
+      doc.setFontSize(14);
+      doc.text(`Laporan Data Pengaduan Masyarakat - ${reportLabel}`, 14, 15);
+      doc.setFontSize(10);
+      doc.text(`Dicetak pada: ${new Date().toLocaleString('id-ID')}`, 14, 22);
+
+      doc.autoTable({
+        html: '#tablePengaduan',
+        startY: 28,
+        columns: [0, 1, 2, 3, 4, 6],
+        styles: { fontSize: 8 }
+      });
+
+      const nowStr = new Date().toISOString().slice(0, 10);
+      doc.save(`Laporan_Pengaduan_${reportName}_${nowStr}.pdf`);
+    }
+  </script>
+</AdminLayout>

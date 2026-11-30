@@ -1,0 +1,23 @@
+{
+  "name": "si-buta-astro",
+  "type": "module",
+  "version": "1.0.0",
+  "description": "Sistem Informasi Buku Tamu Digital & Pengaduan 5 KUA Kota Probolinggo (SI-TERPADU)",
+  "scripts": {
+    "dev": "astro dev --host",
+    "build": "astro build",
+    "check": "astro check",
+    "preview": "astro preview",
+    "start": "node -e \"process.env.HOST='0.0.0.0'; process.env.PORT='4321'; import('./dist/server/entry.mjs');\""
+  },
+  "dependencies": {
+    "@astrojs/node": "^9.0.0",
+    "astro": "^5.3.0",
+    "idn-area-data": "^4.0.1"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@types/node": "^26.6.11",
+    "typescript": "^6.0.3"
+  }
+}

@@ -1,0 +1,133 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { getAdminSession } from '@/lib/auth';
+import { getActiveKuaConfig } from '@/lib/kuaConfig';
+
+const admin = getAdminSession(Astro.cookies);
+if (admin) {
+  return Astro.redirect('/admin');
+}
+
+const activeKua = getActiveKuaConfig();
+---
+
+<BaseLayout title={`Login Admin - SI-TERPADU ${activeKua.value}`} showNav={false} showFooter={false}>
+  <div class="d-flex align-items-center justify-content-center min-vh-100 p-3">
+    
+    <div class="card p-4 p-sm-5 border-0 shadow-lg position-relative" style="width: 100%; max-width: 380px; border-radius: 20px; background: rgba(255, 255, 255, 0.98);">
+      
+      <!-- Top Accent Line -->
+      <div class="position-absolute top-0 start-0 w-100" style="height: 5px; background: linear-gradient(90deg, #10b981, #059669); border-top-left-radius: 20px; border-top-right-radius: 20px;"></div>
+
+      <!-- Logo & Title -->
+      <div class="text-center mb-4">
+        <div class="mb-3">
+          <img src="/logo-kemenag.png" alt="Logo Kemenag" width="64" height="64" style="object-fit: contain; filter: drop-shadow(0 3px 6px rgba(0,0,0,0.15));">
+        </div>
+        <h4 class="fw-bold mb-1 text-success">Admin SI-TERPADU</h4>
+        <div class="text-muted small fw-semibold" style="font-size: 0.78rem;">{activeKua.fullLabel.toUpperCase()}</div>
+      </div>
+
+      <!-- Alert Box -->
+      <div id="alertBox" class="alert alert-danger d-none small py-2 px-3 rounded-3 mb-3 border-0 shadow-sm d-flex align-items-center gap-2">
+        <i class="bi bi-exclamation-circle-fill fs-5"></i>
+        <span id="alertMsg">Username atau password salah!</span>
+      </div>
+
+      <!-- Form Login -->
+      <form id="loginForm" class="d-flex flex-column gap-3" autocomplete="off">
+        <!-- Username / NIP -->
+        <div>
+          <label class="form-label fw-bold small text-secondary mb-1">NIP / USERNAME</label>
+          <div class="position-relative">
+            <input type="text" id="username" class="form-control bg-light ps-5" placeholder="Masukkan NIP atau username" required autocomplete="off" />
+            <i class="bi bi-person-fill position-absolute top-50 start-0 translate-middle-y ms-3 text-muted"></i>
+          </div>
+        </div>
+
+        <!-- Password -->
+        <div>
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <label class="form-label fw-bold small text-secondary mb-0">PASSWORD</label>
+          </div>
+          <div class="position-relative">
+            <input type="password" id="password" class="form-control bg-light ps-5 pe-5" placeholder="Masukkan password" required autocomplete="new-password" />
+            <i class="bi bi-lock-fill position-absolute top-50 start-0 translate-middle-y ms-3 text-muted"></i>
+            <button type="button" id="togglePassword" class="btn btn-link position-absolute top-50 end-0 translate-middle-y me-2 text-muted p-1 text-decoration-none" title="Lihat password">
+              <i class="bi bi-eye-fill" id="eyeIcon"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Tombol Masuk -->
+        <button type="submit" id="btnLogin" class="btn btn-success w-100 py-2.5 rounded-pill shadow-sm fw-bold mt-1" style="background-color: #059669; border: none;">
+          Masuk
+        </button>
+      </form>
+
+      <!-- Kembali ke Beranda -->
+      <div class="text-center mt-4">
+        <a href="/" class="text-decoration-none text-muted small">&larr; Kembali ke Beranda</a>
+      </div>
+
+    </div>
+
+  </div>
+
+  <script is:inline>
+    const toggleBtn = document.getElementById('togglePassword');
+    const passInput = document.getElementById('password');
+    const eyeIcon = document.getElementById('eyeIcon');
+
+    toggleBtn.addEventListener('click', () => {
+      if (passInput.type === 'password') {
+        passInput.type = 'text';
+        eyeIcon.classList.remove('bi-eye-fill');
+        eyeIcon.classList.add('bi-eye-slash-fill');
+      } else {
+        passInput.type = 'password';
+        eyeIcon.classList.remove('bi-eye-slash-fill');
+        eyeIcon.classList.add('bi-eye-fill');
+      }
+    });
+
+    const form = document.getElementById('loginForm');
+    const btnLogin = document.getElementById('btnLogin');
+    const alertBox = document.getElementById('alertBox');
+    const alertMsg = document.getElementById('alertMsg');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      alertBox.classList.add('d-none');
+
+      const username = document.getElementById('username').value.trim();
+      const password = document.getElementById('password').value;
+
+      btnLogin.disabled = true;
+      btnLogin.innerText = "Memverifikasi...";
+
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ nip: username, username, password })
+        });
+        const data = await res.json();
+
+        if (res.ok && data.success) {
+          window.location.href = '/admin';
+        } else {
+          alertMsg.innerText = data.message || 'Username atau Password salah!';
+          alertBox.classList.remove('d-none');
+          btnLogin.disabled = false;
+          btnLogin.innerText = "Masuk";
+        }
+      } catch (err) {
+        alertMsg.innerText = 'Gagal menghubungi server.';
+        alertBox.classList.remove('d-none');
+        btnLogin.disabled = false;
+        btnLogin.innerText = "Masuk";
+      }
+    });
+  </script>
+</BaseLayout>

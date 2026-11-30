@@ -1,0 +1,385 @@
+---
+import '../styles/global.css';
+import { getAdminSession } from '@/lib/auth';
+import { matchKuaOption } from '@/lib/kuaConfig';
+
+interface Props {
+  title?: string;
+  activeTab?: 'dashboard' | 'buku-tamu' | 'pengaduan' | 'kepuasan' | 'pengaturan';
+}
+
+const { title = 'Admin Panel - SI-TERPADU', activeTab = 'dashboard' } = Astro.props;
+
+const admin = getAdminSession(Astro.cookies);
+if (!admin) {
+  return Astro.redirect('/login');
+}
+
+const assignedKua = matchKuaOption(`${admin.kecamatan || ''} ${admin.unit || ''}`);
+const scopeLabel = assignedKua ? assignedKua.shortLabel : 'Semua KUA Kota Probolinggo';
+---
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/png" href="/logo-kemenag.png" />
+  <title>{title}</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- BOOTSTRAP 5.3 & ICONS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+  <!-- SweetAlert2, Chart.js, SheetJS, jsPDF -->
+  <script is:inline src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script is:inline src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script is:inline src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+  <script is:inline src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script is:inline src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+
+  <style>
+    :root {
+      --admin-bg: #f8fafc;
+      --admin-sidebar-w: 260px;
+    }
+
+    body {
+      background-color: var(--admin-bg);
+      color: #0f172a;
+      overflow-x: hidden;
+      margin: 0;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    .admin-sidebar {
+      width: var(--admin-sidebar-w);
+      height: 100vh;
+      position: fixed;
+      top: 0;
+      left: 0;
+      background: linear-gradient(180deg, #022c22 0%, #064e3b 100%);
+      color: #ffffff;
+      z-index: 1050;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      box-shadow: 4px 0 24px rgba(0,0,0,0.15);
+    }
+
+    .admin-main {
+      margin-left: var(--admin-sidebar-w);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      transition: margin-left 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .admin-topbar {
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid #e2e8f0;
+      padding: 14px 28px;
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .nav-link-custom {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      color: #a7f3d0;
+      text-decoration: none;
+      font-size: 0.92rem;
+      font-weight: 600;
+      transition: all 0.2s ease;
+      margin-bottom: 6px;
+    }
+
+    .nav-link-custom:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+      transform: translateX(4px);
+    }
+
+    .nav-link-custom.active {
+      background: rgba(16, 185, 129, 0.25);
+      color: #ffffff;
+      font-weight: 700;
+      border-left: 4px solid #34d399;
+    }
+
+    .card-modern {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 18px;
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+      transition: all 0.25s ease;
+    }
+
+    .card-modern:hover {
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+    }
+
+    @media (max-width: 991px) {
+      .admin-sidebar {
+        transform: translateX(-100%);
+      }
+      .admin-sidebar.show {
+        transform: translateX(0);
+      }
+      .admin-main {
+        margin-left: 0;
+      }
+      .admin-topbar {
+        padding: 12px 16px;
+      }
+      .admin-main main {
+        padding: 16px !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- SIDEBAR -->
+  <aside class="admin-sidebar" id="adminSidebar">
+    <!-- Brand -->
+    <div class="p-4 border-bottom border-white border-opacity-10 d-flex align-items-center gap-3">
+      <img src="/logo-kemenag.png" alt="Logo Kemenag" width="38" height="38" style="object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));">
+      <div>
+        <div class="fw-bold text-white" style="font-size: 1.15rem; letter-spacing: 0.5px;">SI-TERPADU</div>
+        <div class="small fw-semibold text-white" style="color: #ffffff !important; font-size: 0.72rem;">{scopeLabel}</div>
+      </div>
+    </div>
+
+    <!-- Navigation Menu -->
+    <div class="p-3 flex-grow-1">
+      <div class="text-uppercase px-3 mb-2" style="font-size: 0.68rem; letter-spacing: 1px; color: #6ee7b7; opacity: 0.8; font-weight: 700;">Menu Utama</div>
+
+      <a href="/admin" class={`nav-link-custom ${activeTab === 'dashboard' ? 'active' : ''}`}>
+        <i class="bi bi-grid-1x2-fill fs-5"></i>
+        <span>Dashboard Utama</span>
+      </a>
+
+      <a href="/admin/buku-tamu" class={`nav-link-custom ${activeTab === 'buku-tamu' ? 'active' : ''}`}>
+        <i class="bi bi-journal-bookmark-fill fs-5"></i>
+        <span>Data Buku Tamu</span>
+      </a>
+
+      <a href="/admin/pengaduan" class={`nav-link-custom ${activeTab === 'pengaduan' ? 'active' : ''}`}>
+        <i class="bi bi-megaphone-fill fs-5"></i>
+        <span>Data Pengaduan</span>
+      </a>
+
+      <a href="/admin/kepuasan" class={`nav-link-custom ${activeTab === 'kepuasan' ? 'active' : ''}`}>
+        <i class="bi bi-star-fill fs-5"></i>
+        <span>Data Layanan Kepuasan</span>
+      </a>
+
+      <a href="/admin/pengaturan" class={`nav-link-custom ${activeTab === 'pengaturan' ? 'active' : ''}`}>
+        <i class="bi bi-building-gear fs-5"></i>
+        <span>Pengaturan KUA</span>
+      </a>
+
+      <div class="text-uppercase px-3 mt-4 mb-2" style="font-size: 0.68rem; letter-spacing: 1px; color: #6ee7b7; opacity: 0.8; font-weight: 700;">Tautan Luar</div>
+
+      <a href="/" target="_blank" class="nav-link-custom">
+        <i class="bi bi-box-arrow-up-right fs-5"></i>
+        <span>Lihat Website Tamu</span>
+      </a>
+    </div>
+
+    <!-- User Info Card at bottom with Edit Profile Trigger -->
+    <div class="p-3 border-top border-white border-opacity-10 d-flex align-items-center justify-content-between">
+      <button type="button" class="btn p-0 border-0 bg-transparent text-start d-flex align-items-center gap-2 text-decoration-none w-100" data-bs-toggle="modal" data-bs-target="#modalEditProfil" title="Klik untuk Ubah Profil">
+        <img src={admin.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(admin.nama)}&background=059669&color=fff`} alt={admin.nama} class="rounded-circle border border-2 border-success shadow-sm" width="38" height="38" style="object-fit: cover;">
+        <div class="flex-grow-1 text-truncate">
+          <div class="fw-bold text-white small text-truncate" style="max-width: 120px;">{admin.nama}</div>
+          <div style="font-size: 0.68rem; color: #a7f3d0;"><i class="bi bi-pencil-square me-1"></i>Edit Profil</div>
+        </div>
+      </button>
+      <form action="/api/auth/logout" method="POST" class="ms-1">
+        <button type="submit" class="btn btn-sm btn-outline-danger border-0 text-white-50 hover-text-danger p-1" title="Keluar (Logout)">
+          <i class="bi bi-box-arrow-right fs-5"></i>
+        </button>
+      </form>
+    </div>
+  </aside>
+
+  <!-- MAIN AREA -->
+  <div class="admin-main">
+    <!-- TOPBAR -->
+    <header class="admin-topbar">
+      <div class="d-flex align-items-center gap-3">
+        <button type="button" class="btn btn-light d-lg-none border p-2 rounded-3" onclick="document.getElementById('adminSidebar').classList.toggle('show')">
+          <i class="bi bi-list fs-5"></i>
+        </button>
+        <div>
+          <h5 class="mb-0 fw-bold text-dark">{title}</h5>
+          <div class="text-muted small" style="font-size: 0.74rem; font-weight: 500; margin-top: 2px;">Pusat pengolahan data layanan tamu {scopeLabel}</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- CONTENT -->
+    <main class="p-4 flex-grow-1">
+      <slot />
+    </main>
+  </div>
+
+  <!-- MODAL EDIT PROFIL ADMIN (BISA DIAKSES DARI SEMUA HALAMAN) -->
+  <div class="modal fade" id="modalEditProfil" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 rounded-4 shadow-lg overflow-hidden">
+        <div class="modal-header border-0 pb-0" style="background: linear-gradient(135deg, #064e3b 0%, #047857 100%); color: white;">
+          <div>
+            <h6 class="modal-title fw-bold fs-5 text-white"><i class="bi bi-person-gear me-2"></i>Edit Profil Admin</h6>
+            <div class="small text-white-50" style="font-size: 0.75rem;">Perbarui identitas tampilan dan kata sandi Anda</div>
+          </div>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-4">
+          <form id="modalFormProfil" class="d-flex flex-column gap-3">
+            <div>
+              <label class="form-label small fw-bold text-secondary">NAMA TAMPILAN ADMIN</label>
+              <input type="text" id="modalAdminNama" class="form-control" value={admin.nama} required />
+            </div>
+
+            <div>
+              <label class="form-label small fw-bold text-secondary mb-2">FOTO PROFIL ADMIN (UNGGAH FOTO)</label>
+              <div class="d-flex align-items-center gap-3 p-3 bg-light rounded-3 border">
+                <img id="avatarPreviewImg" src={admin.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(admin.nama)}&background=059669&color=fff`} alt={admin.nama} class="rounded-circle border border-2 border-success shadow-sm flex-shrink-0" width="58" height="58" style="object-fit: cover;">
+                <div class="flex-grow-1">
+                  <input type="file" id="modalAdminAvatarFile" class="form-control form-control-sm" accept="image/png, image/jpeg, image/jpg, image/webp" />
+                  <div class="form-text text-muted mt-1" style="font-size: 0.72rem;">Pilih foto dari komputer/perangkat (JPG, PNG, atau WEBP, maks 2MB).</div>
+                </div>
+              </div>
+              <input type="hidden" id="modalAdminAvatarData" value={admin.avatar || ''} />
+            </div>
+
+            <hr class="my-2 opacity-25">
+
+            <div>
+              <label class="form-label small fw-bold text-secondary">GANTI KATA SANDI (OPSIONAL)</label>
+              <input type="password" id="modalAdminNewPass" class="form-control" placeholder="Kosongkan jika tidak ingin ganti sandi" />
+            </div>
+
+            <div>
+              <label class="form-label small fw-bold text-secondary">KONFIRMASI KATA SANDI BARU</label>
+              <input type="password" id="modalAdminConfirmPass" class="form-control" placeholder="Ulangi sandi baru" />
+            </div>
+
+            <div class="d-flex justify-content-end gap-2 mt-3">
+              <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Batal</button>
+              <button type="submit" id="btnModalSaveProfil" class="btn btn-success rounded-pill px-4 fw-bold" style="background-color: #059669; border: none;">
+                <i class="bi bi-save2-fill me-1"></i> Simpan Profil
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bootstrap 5 Bundle JS -->
+  <script is:inline src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script is:inline>
+    // Handle File Upload Preview
+    const avatarFileInput = document.getElementById('modalAdminAvatarFile');
+    const avatarPreviewImg = document.getElementById('avatarPreviewImg');
+    const avatarDataHidden = document.getElementById('modalAdminAvatarData');
+
+    if (avatarFileInput) {
+      avatarFileInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+
+        // Validasi ukuran maks 2MB
+        if (file.size > 2 * 1024 * 1024) {
+          Swal.fire({
+            icon: 'warning',
+            title: 'Ukuran Terlalu Besar',
+            text: 'Ukuran foto profil maksimal adalah 2MB.',
+            confirmButtonColor: '#059669'
+          });
+          avatarFileInput.value = '';
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          const base64 = event.target.result;
+          avatarPreviewImg.src = base64;
+          avatarDataHidden.value = base64;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // Handle Modal Edit Profil
+    const formProfilModal = document.getElementById('modalFormProfil');
+    const btnSaveModal = document.getElementById('btnModalSaveProfil');
+
+    if (formProfilModal) {
+      formProfilModal.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const nama = document.getElementById('modalAdminNama').value.trim();
+        const avatar = avatarDataHidden ? avatarDataHidden.value : '';
+        const newPass = document.getElementById('modalAdminNewPass').value;
+        const confirmPass = document.getElementById('modalAdminConfirmPass').value;
+
+        if (newPass && newPass !== confirmPass) {
+          Swal.fire({
+            icon: 'warning',
+            title: 'Sandi Tidak Cocok',
+            text: 'Konfirmasi sandi tidak sesuai dengan kata sandi baru.',
+            confirmButtonColor: '#059669'
+          });
+          return;
+        }
+
+        btnSaveModal.disabled = true;
+        btnSaveModal.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>Menyimpan...`;
+
+        try {
+          const res = await fetch('/api/admin/profile', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ nama, avatar, newPassword: newPass })
+          });
+          const result = await res.json();
+
+          if (res.ok && result.success) {
+            Swal.fire({
+              icon: 'success',
+              title: 'Profil Berhasil Diperbarui!',
+              text: 'Data profil admin telah tersimpan.',
+              confirmButtonColor: '#059669',
+              timer: 1500
+            }).then(() => window.location.reload());
+          } else {
+            Swal.fire('Gagal', result.message || 'Gagal menyimpan profil.', 'error');
+          }
+        } catch (err) {
+          Swal.fire('Error', 'Kesalahan jaringan.', 'error');
+        } finally {
+          btnSaveModal.disabled = false;
+          btnSaveModal.innerHTML = `<i class="bi bi-save2-fill me-1"></i> Simpan Profil`;
+        }
+      });
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,564 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { getAllProvinces, getRegenciesByProvince, getDistrictsByRegency } from '@/lib/area';
+import { getActiveKuaConfig } from '@/lib/kuaConfig';
+
+const activeKua = getActiveKuaConfig();
+const provinces = await getAllProvinces();
+const defaultRegencies = await getRegenciesByProvince('35');
+const defaultDistricts = await getDistrictsByRegency('35.74');
+---
+
+<BaseLayout title={`Buku Tamu Digital - ${activeKua.value}`} kua={activeKua}>
+  <div class="container py-3 position-relative" style="max-width: 620px;">
+
+    <!-- Tombol Beranda di Atas Kiri -->
+    <div class="mb-2">
+      <a href="/" class="btn btn-light btn-sm rounded-pill shadow-sm text-success fw-bold d-inline-flex align-items-center gap-1.5 px-3 py-1.5 border" style="backdrop-filter: blur(8px);">
+        <i class="bi bi-arrow-left"></i>
+        <span>Beranda</span>
+      </a>
+    </div>
+
+    <!-- Container Form Modern -->
+    <div class="form-container-card p-4 p-sm-5 position-relative">
+
+      <!-- Top Decorative Accent -->
+      <div class="position-absolute top-0 start-0 w-100" style="height: 6px; background: linear-gradient(90deg, #10b981, #059669, #34d399);"></div>
+
+      <!-- Header Form KUA Wonoasih -->
+      <div class="text-center mb-4">
+        <div class="mb-3">
+          <img src="/logo-kemenag.png" alt="Logo Kemenag" width="56" height="56" style="object-fit: contain; filter: drop-shadow(0 3px 6px rgba(0,0,0,0.15));">
+        </div>
+        <h1 class="title-kua mb-0 fw-extrabold" style="color: #064e3b; font-size: clamp(1.1rem, 4.2vw, 1.45rem); line-height: 1.3;">KANTOR URUSAN AGAMA KOTA PROBOLINGGO</h1>
+
+        <div class="d-flex align-items-center justify-content-center gap-2 my-2">
+          <hr style="width: 32px; border-top: 2.5px solid #059669; opacity: 1; margin: 0;">
+          <span class="subtitle-kua fw-bold" style="color: #059669; letter-spacing: 1.5px; font-size: 0.85rem;">BUKU TAMU DIGITAL</span>
+          <hr style="width: 32px; border-top: 2.5px solid #059669; opacity: 1; margin: 0;">
+        </div>
+
+        <div class="d-flex align-items-center justify-content-center gap-2 mt-2">
+          <span class="badge rounded-pill px-3 py-1.5 shadow-sm" style="background-color: #d1fae5; color: #047857; font-weight: 700; font-size: 0.75rem;">
+            <i class="bi bi-circle-fill text-success me-1" style="font-size: 7px; vertical-align: middle;"></i> Formulir Pendaftaran Tamu
+          </span>
+        </div>
+      </div>
+
+      <!-- Formulir Keperluan (Urutan Sesuai Spesifikasi POST /api/v1/tamu/) -->
+      <form id="formKeperluan" class="d-flex flex-column gap-3">
+
+        <!-- 1. waNumber: Nomor HP / WhatsApp -->
+        <div>
+          <label class="custom-form-label">
+            <i class="bi bi-whatsapp text-success fs-6"></i> 1. NOMOR WHATSAPP <span class="text-danger">*</span>
+          </label>
+          <input type="tel" name="waNumber" id="waNumber" class="form-control" placeholder="Contoh: 081234567890" required autocomplete="tel">
+          <div id="waAutoFillBadge" class="alert alert-success py-1.5 px-2.5 small mt-1.5 mb-0 d-none d-flex align-items-center gap-1.5" style="font-size: 0.75rem;">
+            <i class="bi bi-lightning-charge-fill text-success"></i>
+            <span>Data kunjungan sebelumnya ditemukan &amp; otomatis terisi.</span>
+          </div>
+        </div>
+
+        <!-- 2. nama: Nama Lengkap -->
+        <div>
+          <label class="custom-form-label">
+            <i class="bi bi-person text-success fs-6"></i> 2. NAMA LENGKAP <span class="text-danger">*</span>
+          </label>
+          <input type="text" name="nama" id="nama" class="form-control" placeholder="Masukkan nama sesuai KTP" required autocomplete="name">
+        </div>
+
+        <!-- 3 & 4. provinsi & kota (Dropdown idn-area-data, default 35 & 35.74) -->
+        <div class="row g-2">
+          <div class="col-sm-6">
+            <label class="custom-form-label">
+              <i class="bi bi-geo text-success fs-6"></i> 3. PROVINSI <span class="text-danger">*</span>
+            </label>
+            <select name="provinsi" id="provinsi" class="form-select" required>
+              <option value="">-- Pilih Provinsi --</option>
+              {provinces.map((p) => (
+                <option value={p.code} data-name={p.name} selected={p.code === '35'}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div class="col-sm-6">
+            <label class="custom-form-label">
+              <i class="bi bi-building text-success fs-6"></i> 4. KOTA / KABUPATEN <span class="text-danger">*</span>
+            </label>
+            <select name="kota" id="kota" class="form-select" required>
+              <option value="">-- Pilih Kota / Kabupaten --</option>
+              {defaultRegencies.map((r) => (
+                <option value={r.code} data-name={r.name} selected={r.code === '35.74'}>
+                  {r.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <!-- 5. kua: otomatis mengikuti KUA aktif di Pengaturan Admin -->
+        <div>
+          <label class="custom-form-label">
+            <i class="bi bi-bank text-success fs-6"></i> 5. KUA ASAL KUNJUNGAN
+          </label>
+          <div class="form-control bg-light fw-semibold text-success d-flex align-items-center gap-2" style="cursor: default;">
+            <i class="bi bi-check-circle-fill"></i>
+            <span>{activeKua.fullLabel}</span>
+          </div>
+          <input type="hidden" name="kua" id="kua" value={activeKua.value} />
+        </div>
+
+        <!-- 6 & 7. kecamatan & kelurahan (Dropdown cascading, nonaktif selama belum dipilih) -->
+        <div class="row g-2">
+          <div class="col-sm-6">
+            <label class="custom-form-label">
+              <i class="bi bi-pin-map text-success fs-6"></i> 6. KECAMATAN <span class="text-danger">*</span>
+            </label>
+            <select name="kecamatan" id="kecamatan" class="form-select" required>
+              <option value="">-- Pilih Kecamatan --</option>
+              {defaultDistricts.map((d) => (
+                <option value={d.code} data-name={d.name}>
+                  {d.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div class="col-sm-6">
+            <label class="custom-form-label">
+              <i class="bi bi-signpost-2 text-success fs-6"></i> 7. KELURAHAN / DESA <span class="text-danger">*</span>
+            </label>
+            <select name="kelurahan" id="kelurahan" class="form-select" required disabled>
+              <option value="">-- Pilih Kecamatan Dahulu --</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 8. alamat: Alamat Lengkap -->
+        <div>
+          <label class="custom-form-label">
+            <i class="bi bi-geo-alt text-success fs-6"></i> 8. ALAMAT LENGKAP <span class="text-danger">*</span>
+          </label>
+          <textarea name="alamat" id="alamat" class="form-control" rows="2" placeholder="Nama jalan, RT/RW, nomor rumah..." required></textarea>
+        </div>
+
+        <!-- 9. keperluanType: Jenis Keperluan -->
+        <div>
+          <label class="custom-form-label">
+            <i class="bi bi-tag text-success fs-6"></i> 9. TIPE KEPERLUAN <span class="text-danger">*</span>
+          </label>
+          <div class="row g-2 p-2 mx-0 bg-light rounded-3 border">
+            <div class="col-6">
+              <div class="form-check mb-0">
+                <input class="form-check-input" type="radio" name="keperluanType" id="typeLayanan" value="layanan" checked>
+                <label class="form-check-label fw-semibold text-dark small" for="typeLayanan">
+                  Layanan KUA
+                </label>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="form-check mb-0">
+                <input class="form-check-input" type="radio" name="keperluanType" id="typeLainnya" value="lainnya">
+                <label class="form-check-label fw-semibold text-dark small" for="typeLainnya">
+                  Keperluan Lainnya
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 10. layananId: Pilihan Layanan KUA -->
+        <div id="containerLayananId">
+          <label class="custom-form-label">
+            <i class="bi bi-list-task text-success fs-6"></i> 10. PILIHAN LAYANAN KUA <span class="text-danger">*</span>
+          </label>
+          <select id="layananId" name="layananId" class="form-select" required>
+            <option value="">-- Silakan Pilih Layanan --</option>
+            <option value="1">1. Pemeriksaan Dokumen Nikah/Rujuk</option>
+            <option value="2">2. Bimbingan Pernikahan &amp; Keluarga Sakinah</option>
+            <option value="3">3. Pelaksanaan Bimbingan Kemasjidan</option>
+            <option value="4">4. Pelaksanaan Konsultasi Syariah</option>
+            <option value="5">5. Bimbingan &amp; Penerangan Agama Islam</option>
+            <option value="6">6. Bimbingan Zakat dan Wakaf</option>
+            <option value="7">7. Daftar Nikah</option>
+            <option value="lainnya">8. Lainnya (Tulis Manual)</option>
+          </select>
+        </div>
+
+        <!-- 11. keperluanLainnya: Catatan / Keperluan Lainnya (muncul saat keperluanType = 'lainnya') -->
+        <div id="containerKeperluanLainnya" class="d-none">
+          <label class="custom-form-label">
+            <i class="bi bi-chat-dots text-success fs-6"></i> 11. KEPERLUAN LAINNYA <span class="text-danger">*</span>
+          </label>
+          <textarea name="keperluanLainnya" id="keperluanLainnya" class="form-control" rows="2" placeholder="Tuliskan keperluan kunjungan Anda secara jelas..."></textarea>
+        </div>
+
+        <!-- 12. asalInstansi: Asal Instansi -->
+        <div>
+          <label class="custom-form-label justify-content-between">
+            <span><i class="bi bi-briefcase text-success fs-6"></i> 12. ASAL INSTANSI</span>
+            <span class="text-muted text-lowercase fw-normal" style="font-size: 0.72rem;">(opsional)</span>
+          </label>
+          <input type="text" name="asalInstansi" id="asalInstansi" class="form-control" placeholder="Contoh: Kemenag Kota, Kantor Kelurahan, Pribadi/Umum">
+        </div>
+
+        <!-- Tombol Kirim -->
+        <button type="submit" class="btn btn-success w-100 py-3 rounded-pill fw-bold shadow mt-2 d-flex align-items-center justify-content-center gap-2" id="btnSubmit" style="background-color: #059669; border: none; font-size: 1rem;">
+          <i class="bi bi-send-fill fs-5"></i>
+          <span>Kirim Pendaftaran</span>
+        </button>
+
+        <!-- Tombol Pengaduan & Layanan Kepuasan -->
+        <div class="d-flex flex-column flex-sm-row gap-2 mt-2 pt-3 border-top">
+          <a href="/pengaduan" class="btn w-100 py-2.5 rounded-pill fw-bold d-flex align-items-center justify-content-center gap-2 text-decoration-none shadow-sm" style="min-height: 46px; border: 2px solid #f59e0b; color: #b45309; background-color: #fffbeb;">
+            <i class="bi bi-megaphone-fill"></i>
+            <span>Pengaduan</span>
+          </a>
+          <a href="/kepuasan" class="btn w-100 py-2.5 rounded-pill fw-bold d-flex align-items-center justify-content-center gap-2 text-decoration-none shadow-sm" style="min-height: 46px; border: 2px solid #3b82f6; color: #1d4ed8; background-color: #eff6ff;">
+            <i class="bi bi-star-fill text-warning"></i>
+            <span>Layanan Kepuasan</span>
+          </a>
+        </div>
+
+      </form>
+    </div>
+
+  </div>
+
+  <script is:inline>
+    // Toggle Tampilan Layanan ID vs Keperluan Lainnya
+    const radioLayanan = document.getElementById('typeLayanan');
+    const radioLainnya = document.getElementById('typeLainnya');
+    const selectLayananId = document.getElementById('layananId');
+    const containerLayananId = document.getElementById('containerLayananId');
+    const containerKeperluanLainnya = document.getElementById('containerKeperluanLainnya');
+    const inputLainnya = document.getElementById('keperluanLainnya');
+
+    function updateKeperluanTypeDisplay() {
+      const isDropdownLainnya = selectLayananId && selectLayananId.value === 'lainnya';
+      const isRadioLainnya = radioLainnya && radioLainnya.checked;
+
+      if (isRadioLainnya || isDropdownLainnya) {
+        if (radioLainnya) radioLainnya.checked = true;
+        if (containerKeperluanLainnya) containerKeperluanLainnya.classList.remove('d-none');
+        if (inputLainnya) inputLainnya.setAttribute('required', 'required');
+        if (selectLayananId) selectLayananId.removeAttribute('required');
+        if (isRadioLainnya && !isDropdownLainnya && containerLayananId) {
+          containerLayananId.classList.add('d-none');
+        }
+      } else {
+        if (containerLayananId) containerLayananId.classList.remove('d-none');
+        if (selectLayananId) selectLayananId.setAttribute('required', 'required');
+        if (containerKeperluanLainnya) containerKeperluanLainnya.classList.add('d-none');
+        if (inputLainnya) inputLainnya.removeAttribute('required');
+      }
+    }
+
+    if (selectLayananId) {
+      selectLayananId.addEventListener('change', () => {
+        if (selectLayananId.value === 'lainnya') {
+          if (radioLainnya) radioLainnya.checked = true;
+        } else if (selectLayananId.value !== '') {
+          if (radioLayanan) radioLayanan.checked = true;
+        }
+        updateKeperluanTypeDisplay();
+      });
+    }
+    if (radioLayanan) {
+      radioLayanan.addEventListener('change', () => {
+        if (selectLayananId && selectLayananId.value === 'lainnya') {
+          selectLayananId.value = '';
+        }
+        updateKeperluanTypeDisplay();
+      });
+    }
+    if (radioLainnya) radioLainnya.addEventListener('change', updateKeperluanTypeDisplay);
+    updateKeperluanTypeDisplay();
+
+    // Auto-fill Data Berdasarkan Nomor WA (/api/v1/tamu/by-wa)
+    const inputWa = document.getElementById('waNumber');
+    const inputNama = document.getElementById('nama');
+    const inputProvinsi = document.getElementById('provinsi');
+    const inputKota = document.getElementById('kota');
+    const inputKua = document.getElementById('kua');
+    const inputKecamatan = document.getElementById('kecamatan');
+    const inputKelurahan = document.getElementById('kelurahan');
+    const inputAlamat = document.getElementById('alamat');
+    const inputInstansi = document.getElementById('asalInstansi');
+    const waBadge = document.getElementById('waAutoFillBadge');
+
+    let debounceTimer = null;
+    if (inputWa) {
+      inputWa.addEventListener('input', () => {
+        clearTimeout(debounceTimer);
+        const val = inputWa.value.trim().replace(/\D/g, '');
+        if (val.length >= 10) {
+          debounceTimer = setTimeout(checkPreviousGuestData, 500);
+        } else {
+          if (waBadge) waBadge.classList.add('d-none');
+        }
+      });
+
+      inputWa.addEventListener('blur', () => {
+        const val = inputWa.value.trim().replace(/\D/g, '');
+        if (val.length >= 10) {
+          checkPreviousGuestData();
+        }
+      });
+    }
+
+    // Helper Dropdown Wilayah (idn-area-data)
+    function getSelectedAreaName(selectEl) {
+      if (!selectEl || !selectEl.value) return '';
+      const opt = selectEl.options[selectEl.selectedIndex];
+      return (opt && opt.getAttribute('data-name')) || opt?.textContent?.trim() || '';
+    }
+
+    function selectByName(selectEl, targetName) {
+      if (!selectEl || !targetName) return false;
+      const lower = targetName.trim().toLowerCase();
+      for (let i = 0; i < selectEl.options.length; i++) {
+        const opt = selectEl.options[i];
+        const nameAttr = (opt.getAttribute('data-name') || opt.textContent || '').trim().toLowerCase();
+        if (nameAttr === lower || opt.value === targetName) {
+          selectEl.selectedIndex = i;
+          return true;
+        }
+      }
+      return false;
+    }
+
+    async function loadRegencies(provinceCode, selectedName = '') {
+      inputKota.innerHTML = '<option value="">Memuat kota/kabupaten...</option>';
+      inputKota.disabled = true;
+      inputKecamatan.innerHTML = '<option value="">-- Pilih Kota Dahulu --</option>';
+      inputKecamatan.disabled = true;
+      inputKelurahan.innerHTML = '<option value="">-- Pilih Kecamatan Dahulu --</option>';
+      inputKelurahan.disabled = true;
+
+      if (!provinceCode) {
+        inputKota.innerHTML = '<option value="">-- Pilih Provinsi Dahulu --</option>';
+        return;
+      }
+
+      try {
+        const res = await fetch(`/api/area?type=regencies&provinceCode=${encodeURIComponent(provinceCode)}`);
+        const json = await res.json();
+        inputKota.innerHTML = '<option value="">-- Pilih Kota / Kabupaten --</option>';
+        if (json.success && Array.isArray(json.data)) {
+          json.data.forEach((r) => {
+            const opt = document.createElement('option');
+            opt.value = r.code;
+            opt.setAttribute('data-name', r.name);
+            opt.textContent = r.name;
+            inputKota.appendChild(opt);
+          });
+          inputKota.disabled = false;
+          if (selectedName) {
+            selectByName(inputKota, selectedName);
+          }
+        }
+      } catch (e) {
+        inputKota.innerHTML = '<option value="">Gagal memuat kota</option>';
+      }
+    }
+
+    async function loadDistricts(regencyCode, selectedName = '') {
+      inputKecamatan.innerHTML = '<option value="">Memuat kecamatan...</option>';
+      inputKecamatan.disabled = true;
+      inputKelurahan.innerHTML = '<option value="">-- Pilih Kecamatan Dahulu --</option>';
+      inputKelurahan.disabled = true;
+
+      if (!regencyCode) {
+        inputKecamatan.innerHTML = '<option value="">-- Pilih Kota Dahulu --</option>';
+        return;
+      }
+
+      try {
+        const res = await fetch(`/api/area?type=districts&regencyCode=${encodeURIComponent(regencyCode)}`);
+        const json = await res.json();
+        inputKecamatan.innerHTML = '<option value="">-- Pilih Kecamatan --</option>';
+        if (json.success && Array.isArray(json.data)) {
+          json.data.forEach((d) => {
+            const opt = document.createElement('option');
+            opt.value = d.code;
+            opt.setAttribute('data-name', d.name);
+            opt.textContent = d.name;
+            inputKecamatan.appendChild(opt);
+          });
+          inputKecamatan.disabled = false;
+          if (selectedName) {
+            selectByName(inputKecamatan, selectedName);
+          }
+        }
+      } catch (e) {
+        inputKecamatan.innerHTML = '<option value="">Gagal memuat kecamatan</option>';
+      }
+    }
+
+    async function loadVillages(districtCode, selectedName = '') {
+      inputKelurahan.innerHTML = '<option value="">Memuat kelurahan...</option>';
+      inputKelurahan.disabled = true;
+
+      if (!districtCode) {
+        inputKelurahan.innerHTML = '<option value="">-- Pilih Kecamatan Dahulu --</option>';
+        return;
+      }
+
+      try {
+        const res = await fetch(`/api/area?type=villages&districtCode=${encodeURIComponent(districtCode)}`);
+        const json = await res.json();
+        inputKelurahan.innerHTML = '<option value="">-- Pilih Kelurahan / Desa --</option>';
+        if (json.success && Array.isArray(json.data)) {
+          json.data.forEach((v) => {
+            const opt = document.createElement('option');
+            opt.value = v.code;
+            opt.setAttribute('data-name', v.name);
+            opt.textContent = v.name;
+            inputKelurahan.appendChild(opt);
+          });
+          inputKelurahan.disabled = false;
+          if (selectedName) {
+            selectByName(inputKelurahan, selectedName);
+          }
+        }
+      } catch (e) {
+        inputKelurahan.innerHTML = '<option value="">Gagal memuat kelurahan</option>';
+      }
+    }
+
+    if (inputProvinsi) {
+      inputProvinsi.addEventListener('change', () => {
+        loadRegencies(inputProvinsi.value);
+      });
+    }
+    if (inputKota) {
+      inputKota.addEventListener('change', () => {
+        loadDistricts(inputKota.value);
+      });
+    }
+    if (inputKecamatan) {
+      inputKecamatan.addEventListener('change', () => {
+        loadVillages(inputKecamatan.value);
+      });
+    }
+
+    async function checkPreviousGuestData() {
+      const wa = inputWa.value.trim();
+      if (!wa) return;
+      try {
+        const res = await fetch(`/api/v1/tamu/by-wa?wa=${encodeURIComponent(wa)}`);
+        const json = await res.json();
+        if (json.success && json.data) {
+          const d = json.data;
+          if (!inputNama.value.trim() && d.nama) inputNama.value = d.nama;
+          if (d.provinsi && selectByName(inputProvinsi, d.provinsi)) {
+            await loadRegencies(inputProvinsi.value, d.kota || '');
+            if (inputKota.value) {
+              await loadDistricts(inputKota.value, d.kecamatan || '');
+              if (inputKecamatan.value && d.kelurahan) {
+                await loadVillages(inputKecamatan.value, d.kelurahan);
+              }
+            }
+          }
+          if (!inputAlamat.value.trim() && d.alamat) inputAlamat.value = d.alamat;
+          if (!inputInstansi.value.trim() && d.asalInstansi) inputInstansi.value = d.asalInstansi;
+          if (waBadge) waBadge.classList.remove('d-none');
+        }
+      } catch (e) {}
+    }
+
+    // Handle Form Submit (Sesuai Urutan curl JSON)
+    const form = document.getElementById('formKeperluan');
+    const btnSubmit = document.getElementById('btnSubmit');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const isLainnya = (radioLainnya && radioLainnya.checked) || (selectLayananId && selectLayananId.value === 'lainnya');
+      const layananIdVal = isLainnya ? null : (selectLayananId && selectLayananId.value ? Number(selectLayananId.value) : 1);
+
+      btnSubmit.disabled = true;
+      btnSubmit.innerHTML = `<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Memproses...`;
+
+      try {
+        // Payload JSON dikonstruksi persis sesuai urutan spesifikasi API POST /api/v1/tamu/
+        const payload = {
+          waNumber: inputWa.value.trim(),
+          nama: inputNama.value.trim(),
+          provinsi: getSelectedAreaName(inputProvinsi) || 'Jawa Timur',
+          kota: getSelectedAreaName(inputKota) || 'Kota Probolinggo',
+          kua: inputKua.value.trim(),
+          kecamatan: getSelectedAreaName(inputKecamatan),
+          kelurahan: getSelectedAreaName(inputKelurahan),
+          alamat: inputAlamat.value.trim(),
+          keperluanType: isLainnya ? 'lainnya' : 'layanan',
+          layananId: layananIdVal,
+          keperluanLainnya: isLainnya ? inputLainnya.value.trim() : '',
+          asalInstansi: inputInstansi.value.trim(),
+          fotoUrl: ''
+        };
+
+        const res = await fetch('/api/v1/tamu/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const result = await res.json();
+
+        if (res.ok && result.success) {
+          if (typeof confetti === 'function') {
+            confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } });
+          }
+
+          const ticketId = result.data?.ticketId || 'TMU-TERDAFTAR';
+
+          Swal.fire({
+            icon: 'success',
+            title: 'Berhasil Terdaftar!',
+            html: `
+              <p class="mb-2 text-secondary">Data keperluan buku tamu Anda telah resmi dicatat di sistem KEMENAG.</p>
+              <div class="p-3 my-3 bg-light rounded-3 border">
+                <div class="small fw-bold text-muted mb-1 text-uppercase" style="letter-spacing: 0.5px;">Nomor Tiket Tamu Anda</div>
+                <div class="fs-4 fw-extrabold text-success font-monospace">${ticketId}</div>
+              </div>
+              <div class="small text-muted">Simpan nomor tiket ini untuk konfirmasi atau pengisian survei kepuasan layanan.</div>
+            `,
+            showCancelButton: true,
+            confirmButtonColor: '#2563eb',
+            cancelButtonColor: '#059669',
+            confirmButtonText: 'Isi Survei Kepuasan',
+            cancelButtonText: 'Selesai'
+          }).then((swalRes) => {
+            form.reset();
+            updateKeperluanTypeDisplay();
+            if (swalRes.isConfirmed) {
+              window.location.href = `/kepuasan?ticketId=${encodeURIComponent(ticketId)}`;
+            } else {
+              window.location.href = '/';
+            }
+          });
+        } else {
+          Swal.fire({
+            icon: 'error',
+            title: 'Gagal Menyimpan',
+            text: result.message || 'Terjadi kesalahan sistem.',
+            confirmButtonColor: '#dc2626'
+          });
+        }
+      } catch (err) {
+        Swal.fire({
+          icon: 'error',
+          title: 'Koneksi Terputus',
+          text: 'Gagal menghubungi server.',
+          confirmButtonColor: '#dc2626'
+        });
+      } finally {
+        btnSubmit.disabled = false;
+        btnSubmit.innerHTML = `<i class="bi bi-send-fill fs-5"></i> <span>Kirim Pendaftaran</span>`;
+      }
+    });
+  </script>
+</BaseLayout>

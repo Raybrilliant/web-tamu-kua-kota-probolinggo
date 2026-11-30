@@ -1,0 +1,235 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import { getAdminSession, getAdminToken } from '@/lib/auth';
+import { remoteApiFetch } from '@/lib/remoteApi';
+import { resolveUserKuaFilter } from '@/lib/wonoasihFilter';
+
+const token = getAdminToken(Astro.cookies);
+const sessionUser = getAdminSession(Astro.cookies);
+const kuaFilter = resolveUserKuaFilter(sessionUser);
+
+const surveyType = Astro.url.searchParams.get('surveyType') || 'all';
+const ticketFilter = Astro.url.searchParams.get('ticketId') || '';
+
+const params = new URLSearchParams({ limit: '50' });
+if (kuaFilter) params.set('kua', kuaFilter);
+if (surveyType !== 'all') params.set('surveyType', surveyType);
+if (ticketFilter) params.set('ticketId', ticketFilter);
+
+const respRes = await remoteApiFetch(`/api/v1/survei/responses?${params.toString()}`, { token });
+
+const surveys: any[] = Array.isArray(respRes.data?.data) ? respRes.data.data : [];
+const totalResponden = Number(respRes.data?.pagination?.total ?? surveys.length);
+
+const spkpCount = surveys.filter((s) => s.surveyType === 'SPKP').length;
+const spakCount = surveys.filter((s) => s.surveyType === 'SPAK').length;
+const puasCount = surveys.filter((s) => s.penilaianPetugas === 'PUAS').length;
+
+const pendidikanMap: Record<number, string> = {
+  1: 'Tidak Sekolah', 2: 'SD', 3: 'SMP', 4: 'SMA',
+  5: 'D1-D3', 6: 'D4/S1', 7: 'S2', 8: 'S3'
+};
+const pekerjaanMap: Record<number, string> = {
+  1: 'ASN', 2: 'TNI/POLRI', 3: 'Swasta', 4: 'Wiraswasta',
+  5: 'IRT', 6: 'Pelajar', 7: 'Petani/Nelayan', 8: 'Freelance',
+  9: 'Pensiunan', 10: 'Tidak Bekerja', 11: 'Lain-lain'
+};
+---
+
+<AdminLayout title="Data Layanan Kepuasan" activeTab="kepuasan">
+
+  <!-- Mini Stat Cards -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3">
+      <div class="card-modern p-3 d-flex align-items-center justify-content-between">
+        <div>
+          <div class="text-muted small fw-bold text-uppercase" style="font-size: 0.7rem;">TOTAL RESPONDEN</div>
+          <h3 class="fw-extrabold mb-0 mt-1 text-dark">{totalResponden}</h3>
+        </div>
+        <div class="rounded-3 p-2.5 d-flex align-items-center justify-content-center" style="background: #eff6ff; color: #2563eb; width: 46px; height: 46px;">
+          <i class="bi bi-people-fill fs-4"></i>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-6 col-xl-3">
+      <div class="card-modern p-3 d-flex align-items-center justify-content-between">
+        <div>
+          <div class="text-muted small fw-bold text-uppercase" style="font-size: 0.7rem;">SURVEI SPKP</div>
+          <h3 class="fw-extrabold mb-0 mt-1 text-primary">{spkpCount}</h3>
+        </div>
+        <div class="rounded-3 p-2.5 d-flex align-items-center justify-content-center" style="background: #eff6ff; color: #2563eb; width: 46px; height: 46px;">
+          <i class="bi bi-clipboard-check-fill fs-4"></i>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-6 col-xl-3">
+      <div class="card-modern p-3 d-flex align-items-center justify-content-between">
+        <div>
+          <div class="text-muted small fw-bold text-uppercase" style="font-size: 0.7rem;">SURVEI SPAK</div>
+          <h3 class="fw-extrabold mb-0 mt-1 text-warning">{spakCount}</h3>
+        </div>
+        <div class="rounded-3 p-2.5 d-flex align-items-center justify-content-center" style="background: #fffbeb; color: #d97706; width: 46px; height: 46px;">
+          <i class="bi bi-shield-check fs-4"></i>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-6 col-xl-3">
+      <div class="card-modern p-3 d-flex align-items-center justify-content-between">
+        <div>
+          <div class="text-muted small fw-bold text-uppercase" style="font-size: 0.7rem;">PETUGAS PUAS</div>
+          <h3 class="fw-extrabold mb-0 mt-1 text-success">{puasCount}</h3>
+        </div>
+        <div class="rounded-3 p-2.5 d-flex align-items-center justify-content-center" style="background: #ecfdf5; color: #059669; width: 46px; height: 46px;">
+          <span class="fs-4">😊</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Header & Toolbar -->
+  <div class="card-modern p-4 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+      <div>
+        <h5 class="fw-bold mb-1 text-dark">Hasil Survei Kepuasan Layanan (SPKP &amp; SPAK)</h5>
+        <div class="text-muted small">Data disinkronkan langsung dari API Kemenag ({surveys.length} baris ditampilkan)</div>
+      </div>
+
+      <!-- Export Buttons -->
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-3 py-1.5 fw-semibold d-flex align-items-center gap-1.5" onclick="exportToExcel()">
+          <i class="bi bi-file-earmark-excel-fill"></i>
+          <span>Unduh Excel (.xlsx)</span>
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3 py-1.5 fw-semibold d-flex align-items-center gap-1.5" onclick="exportToPDF()">
+          <i class="bi bi-file-earmark-pdf-fill"></i>
+          <span>Unduh PDF (.pdf)</span>
+        </button>
+      </div>
+    </div>
+
+    <hr class="my-3 opacity-25">
+
+    <!-- Filters -->
+    <form method="GET" class="row g-2 align-items-center">
+      <div class="col-md-4">
+        <div class="input-group input-group-sm">
+          <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-search"></i></span>
+          <input type="text" name="ticketId" class="form-control border-start-0 rounded-end-pill" placeholder="Cari nomor tiket (TMU-...)" value={ticketFilter} />
+        </div>
+      </div>
+
+      <div class="col-sm-6 col-md-3">
+        <select name="surveyType" class="form-select form-select-sm rounded-pill" onchange="this.form.submit()">
+          <option value="all" selected={surveyType === 'all'}>Semua Jenis Survei</option>
+          <option value="SPKP" selected={surveyType === 'SPKP'}>SPKP (Pelayanan)</option>
+          <option value="SPAK" selected={surveyType === 'SPAK'}>SPAK (Anti Korupsi)</option>
+        </select>
+      </div>
+
+      <div class="col-auto">
+        <button type="submit" class="btn btn-sm btn-dark rounded-pill px-3">Filter</button>
+        {(ticketFilter || surveyType !== 'all') && (
+          <a href="/admin/kepuasan" class="btn btn-sm btn-link text-muted text-decoration-none">Reset</a>
+        )}
+      </div>
+    </form>
+  </div>
+
+  <!-- Table -->
+  <div class="card-modern overflow-hidden">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0" id="tableKepuasan" style="font-size: 0.88rem;">
+        <thead class="table-light">
+          <tr>
+            <th class="ps-4" style="width: 50px;">No</th>
+            <th>Tiket &amp; Jenis</th>
+            <th>Waktu</th>
+            <th>Profil Responden</th>
+            <th>Kepercayaan (Pusat / Daerah)</th>
+            <th>Petugas</th>
+            <th>Kritik &amp; Saran</th>
+          </tr>
+        </thead>
+        <tbody>
+          {surveys.length === 0 ? (
+            <tr>
+              <td colspan="7" class="text-center py-5 text-muted">
+                <i class="bi bi-star fs-1 d-block mb-2 text-secondary opacity-50"></i>
+                Belum ada data survei kepuasan di API.
+              </td>
+            </tr>
+          ) : (
+            surveys.map((s, idx) => (
+              <tr>
+                <td class="ps-4 fw-bold text-muted">{idx + 1}</td>
+                <td>
+                  <span class="badge bg-light text-dark border font-monospace mb-1">{s.ticketId || s.permohonanId || '-'}</span>
+                  <div>
+                    <span class={`badge rounded-pill ${s.surveyType === 'SPAK' ? 'bg-warning text-dark' : 'bg-primary'}`} style="font-size: 0.7rem;">
+                      {s.surveyType || 'SPKP'}
+                    </span>
+                  </div>
+                </td>
+                <td>
+                  <div class="fw-semibold text-dark" style="font-size: 0.8rem;">
+                    {s.createdAt ? new Date(s.createdAt).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : (s.tanggalMenerimaLayanan || '-')}
+                  </div>
+                </td>
+                <td>
+                  <div class="fw-bold text-dark">{s.applicantName || `Usia: ${s.usia || '-'} th`}</div>
+                  <div class="text-muted small" style="font-size: 0.72rem;">
+                    {s.applicantName ? `Usia ${s.usia || '-'} th • ` : ''}{pendidikanMap[s.pendidikanTerakhir] || '-'} &bull; {pekerjaanMap[s.jenisPekerjaan] || '-'}
+                  </div>
+                </td>
+                <td>
+                  <span class="badge bg-light text-dark border">Pusat: {s.kepercayaanPusat || '-'}/10</span>
+                  <span class="badge bg-light text-dark border ms-1">Daerah: {s.kepercayaanDaerah || '-'}/10</span>
+                </td>
+                <td>
+                  <span class={`badge rounded-pill px-2.5 py-1 fw-bold ${s.penilaianPetugas === 'TIDAK_PUAS' ? 'bg-danger' : 'bg-success'}`} style="font-size: 0.74rem;">
+                    {s.penilaianPetugas || 'PUAS'}
+                  </span>
+                </td>
+                <td>
+                  <span class="text-secondary small d-inline-block text-wrap" style="max-width: 240px;">
+                    {s.kritikSaran || '-'}
+                  </span>
+                </td>
+              </tr>
+            ))
+          )}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script is:inline>
+    function exportToExcel() {
+      const table = document.getElementById('tableKepuasan');
+      const wb = XLSX.utils.table_to_book(table, { sheet: "SurveiKepuasan" });
+      const nowStr = new Date().toISOString().slice(0, 10);
+      XLSX.writeFile(wb, `Laporan_Survei_Kepuasan_KUA_${nowStr}.xlsx`);
+    }
+
+    function exportToPDF() {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF('l', 'mm', 'a4');
+      doc.setFontSize(14);
+      doc.text("Laporan Survei Kepuasan Layanan (SPKP & SPAK)", 14, 15);
+      doc.setFontSize(10);
+      doc.text(`Dicetak pada: ${new Date().toLocaleString('id-ID')}`, 14, 22);
+
+      doc.autoTable({
+        html: '#tableKepuasan',
+        startY: 28,
+        styles: { fontSize: 8 }
+      });
+
+      const nowStr = new Date().toISOString().slice(0, 10);
+      doc.save(`Laporan_Survei_Kepuasan_KUA_${nowStr}.pdf`);
+    }
+  </script>
+</AdminLayout>

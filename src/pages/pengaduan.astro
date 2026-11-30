@@ -1,0 +1,249 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { getActiveKuaConfig } from '@/lib/kuaConfig';
+
+const activeKua = getActiveKuaConfig();
+---
+
+<BaseLayout title={`Layanan Pengaduan - ${activeKua.value}`} kua={activeKua}>
+  <div class="container py-3 position-relative" style="max-width: 650px;">
+
+    <!-- Tombol Navigasi -->
+    <div class="mb-2 d-flex gap-2">
+      <a href="/buku-tamu" class="btn btn-light btn-sm rounded-pill shadow-sm text-success fw-bold d-inline-flex align-items-center gap-1.5 px-3 py-1.5 border" style="backdrop-filter: blur(8px);">
+        <i class="bi bi-arrow-left"></i>
+        <span>Buku Tamu</span>
+      </a>
+      <a href="/" class="btn btn-light btn-sm rounded-pill shadow-sm text-secondary fw-bold d-inline-flex align-items-center gap-1.5 px-3 py-1.5 border" style="backdrop-filter: blur(8px);">
+        <i class="bi bi-house"></i>
+        <span>Beranda</span>
+      </a>
+    </div>
+
+    <!-- Kartu Pengaduan -->
+    <div class="card border-0 shadow-lg overflow-hidden rounded-4 position-relative" style="background: rgba(255, 255, 255, 0.98); border: 1.5px solid rgba(255, 255, 255, 0.9) !important; box-shadow: 0 25px 60px rgba(0,0,0,0.45) !important;">
+
+      <!-- Header Kuning / Amber -->
+      <div class="card-header text-dark text-center py-4 border-0 position-relative" style="background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 50%, #d97706 100%) !important;">
+        <div class="mb-2">
+          <img src="/logo-kemenag.png" alt="Logo Kemenag" width="56" height="56" style="object-fit: contain; filter: drop-shadow(0 3px 6px rgba(0,0,0,0.2));">
+        </div>
+        <h3 class="mb-1 fw-extrabold text-white" style="font-size: clamp(1.2rem, 4.5vw, 1.65rem); letter-spacing: -0.5px; text-shadow: 0 2px 8px rgba(0,0,0,0.2);">Layanan Pengaduan Masyarakat</h3>
+        <div class="small fw-bold text-white text-opacity-90" style="font-size: 0.85rem; letter-spacing: 1px;">KANTOR URUSAN AGAMA KOTA PROBOLINGGO</div>
+      </div>
+
+      <!-- Body Form (Sesuai API POST /api/v1/pengaduan/) -->
+      <div class="card-body p-4 p-md-5">
+        <form id="formPengaduan" class="d-flex flex-column gap-3">
+
+          <!-- 1. tipe: Tipe Pengaduan -->
+          <div>
+            <label class="custom-form-label" style="color: #92400e;">
+              <i class="bi bi-tag text-warning fs-6"></i> TIPE PENGADUAN <span class="text-danger">*</span>
+            </label>
+            <select name="tipe" id="tipe" class="form-select bg-light" required>
+              <option value="Layanan" selected>Layanan</option>
+              <option value="Korupsi">Korupsi</option>
+              <option value="Isi Manual">Isi Manual</option>
+            </select>
+          </div>
+
+          <!-- 2. kua: otomatis mengikuti KUA aktif di Pengaturan Admin -->
+          <div>
+            <label class="custom-form-label" style="color: #92400e;">
+              <i class="bi bi-bank text-warning fs-6"></i> KUA TERKAIT
+            </label>
+            <div class="form-control bg-light fw-semibold d-flex align-items-center gap-2" style="color: #92400e; cursor: default;">
+              <i class="bi bi-check-circle-fill"></i>
+              <span>{activeKua.fullLabel}</span>
+            </div>
+            <input type="hidden" name="kua" id="kua" value={activeKua.value} />
+          </div>
+
+          <!-- 3. deskripsi: Isi Pengaduan -->
+          <div>
+            <label class="custom-form-label" style="color: #92400e;">
+              <i class="bi bi-chat-left-dots text-warning fs-6"></i> DESKRIPSI PENGADUAN <span class="text-danger">*</span>
+            </label>
+            <textarea name="deskripsi" id="deskripsi" class="form-control bg-light" rows="4" placeholder="Uraikan kronologi, keluhan, atau saran yang ingin disampaikan..." required></textarea>
+          </div>
+
+          <!-- 4. dokumen: Dokumen / Foto Bukti -->
+          <div>
+            <label class="custom-form-label justify-content-between" style="color: #92400e;">
+              <span><i class="bi bi-camera text-warning fs-6"></i> DOKUMEN / FOTO BUKTI PENDUKUNG</span>
+              <span class="text-muted text-lowercase fw-normal" style="font-size: 0.72rem;">(opsional, maks 2MB)</span>
+            </label>
+            <input type="file" id="fotoBukti" class="form-control bg-light" accept="image/*,.pdf">
+            <div id="imagePreviewContainer" class="mt-2 d-none position-relative text-center p-2 border rounded-3 bg-white">
+              <img id="imagePreview" src="" alt="Pratinjau" style="max-height: 150px; max-width: 100%; border-radius: 8px;">
+              <div id="filePreviewName" class="small text-muted fw-semibold d-none"></div>
+              <button type="button" id="removePhotoBtn" class="btn btn-sm btn-danger position-absolute top-0 end-0 m-2 rounded-circle p-1" style="width: 26px; height: 26px; line-height: 1;">&times;</button>
+            </div>
+          </div>
+
+          <!-- Tombol Kirim Pengaduan -->
+          <button type="submit" class="btn btn-warning w-100 py-3 fw-bold rounded-pill shadow-sm d-flex align-items-center justify-content-center gap-2 mt-2 text-dark" id="btnSubmit" style="font-size: 1rem; background-color: #f59e0b; border: none;">
+            <i class="bi bi-send-fill fs-5"></i>
+            <span>Kirim Pengaduan</span>
+          </button>
+
+          <!-- Tombol Cek Status Pengaduan -->
+          <a href="https://kemenagkotaprobolinggo.id/check-progress" target="_blank" rel="noopener noreferrer" class="btn btn-outline-warning w-100 py-2.5 fw-bold rounded-pill d-flex align-items-center justify-content-center gap-2 text-decoration-none" style="border-width: 2px; color: #92400e; border-color: #f59e0b; background-color: #fffbeb;">
+            <i class="bi bi-search"></i>
+            <span>Cek Status Pengaduan</span>
+          </a>
+
+        </form>
+      </div>
+
+    </div>
+
+  </div>
+
+  <script is:inline>
+    const fileInput = document.getElementById('fotoBukti');
+    const previewContainer = document.getElementById('imagePreviewContainer');
+    const imagePreview = document.getElementById('imagePreview');
+    const filePreviewName = document.getElementById('filePreviewName');
+    const removeBtn = document.getElementById('removePhotoBtn');
+    let selectedFile = null;
+
+    fileInput.addEventListener('change', function() {
+      if (this.files && this.files[0]) {
+        const file = this.files[0];
+        if (file.size > 2 * 1024 * 1024) {
+          Swal.fire({
+            icon: 'warning',
+            title: 'File Terlalu Besar',
+            text: 'Ukuran file maksimal 2MB.',
+            confirmButtonColor: '#f59e0b'
+          });
+          this.value = '';
+          return;
+        }
+        selectedFile = file;
+
+        if (file.type.startsWith('image/')) {
+          const reader = new FileReader();
+          reader.onload = function(evt) {
+            imagePreview.src = evt.target.result;
+            imagePreview.classList.remove('d-none');
+            filePreviewName.classList.add('d-none');
+            previewContainer.classList.remove('d-none');
+          };
+          reader.readAsDataURL(file);
+        } else {
+          imagePreview.classList.add('d-none');
+          filePreviewName.textContent = `Dokumen: ${file.name}`;
+          filePreviewName.classList.remove('d-none');
+          previewContainer.classList.remove('d-none');
+        }
+      }
+    });
+
+    removeBtn.addEventListener('click', () => {
+      selectedFile = null;
+      fileInput.value = '';
+      previewContainer.classList.add('d-none');
+    });
+
+    // Form Submit
+    const form = document.getElementById('formPengaduan');
+    const btnSubmit = document.getElementById('btnSubmit');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      btnSubmit.disabled = true;
+      btnSubmit.innerHTML = `<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Mengirim...`;
+
+      try {
+        const dokumenList = [];
+
+        if (selectedFile) {
+          const fd = new FormData();
+          fd.append('file', selectedFile);
+          const upRes = await fetch('/api/upload', { method: 'POST', body: fd });
+          const upJson = await upRes.json();
+          if (upRes.ok && upJson.success && upJson.data) {
+            dokumenList.push({
+              nama: upJson.data.nama || selectedFile.name,
+              ukuran: upJson.data.ukuran || selectedFile.size,
+              url: upJson.data.url || '',
+              tipe: upJson.data.tipe || selectedFile.type || 'application/octet-stream'
+            });
+          }
+        }
+
+        const payload = {
+          tipe: document.getElementById('tipe').value,
+          deskripsi: document.getElementById('deskripsi').value.trim(),
+          kua: document.getElementById('kua').value,
+          dokumen: dokumenList
+        };
+
+        const res = await fetch('/api/pengaduan', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const result = await res.json();
+
+        if (res.ok && result.success) {
+          if (typeof confetti === 'function') {
+            confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } });
+          }
+
+          const ticketCode = result.data?.ticketCode || result.data?.ticketId || result.data?.kodeTiket || result.data?.id || 'TERCATAT';
+
+          Swal.fire({
+            icon: 'success',
+            title: 'Pengaduan Terkirim!',
+            html: `
+              <div style="text-align: left; font-size: 0.9rem; color: #334155;">
+                <p>Terima kasih, laporan Anda telah tercatat secara resmi di sistem KEMENAG.</p>
+                <div style="background: #fffbeb; border: 1.5px dashed #f59e0b; padding: 12px; border-radius: 12px; text-align: center; margin-bottom: 12px;">
+                  <div style="font-size: 0.72rem; color: #92400e; font-weight: 700;">NOMOR TIKET / ID PENGADUAN:</div>
+                  <div style="font-size: 1.35rem; font-weight: 800; color: #b45309; letter-spacing: 1px;">${ticketCode}</div>
+                </div>
+                <p style="font-size: 0.78rem; color: #64748b;">Simpan nomor tiket ini untuk memantau status tindak lanjut pengaduan Anda.</p>
+              </div>
+            `,
+            showCancelButton: true,
+            confirmButtonColor: '#f59e0b',
+            cancelButtonColor: '#64748b',
+            confirmButtonText: 'Cek Status Pengaduan',
+            cancelButtonText: 'Kembali ke Beranda'
+          }).then((swalRes) => {
+            form.reset();
+            selectedFile = null;
+            previewContainer.classList.add('d-none');
+            if (swalRes.isConfirmed) {
+              window.location.href = `https://kemenagkotaprobolinggo.id/check-progress`;
+            } else {
+              window.location.href = '/';
+            }
+          });
+        } else {
+          Swal.fire({
+            icon: 'error',
+            title: 'Pengiriman Gagal',
+            text: result.message || 'Terjadi kesalahan sistem.',
+            confirmButtonColor: '#dc2626'
+          });
+        }
+      } catch (err) {
+        Swal.fire({
+          icon: 'error',
+          title: 'Koneksi Terputus',
+          text: 'Gagal terhubung ke server.',
+          confirmButtonColor: '#dc2626'
+        });
+      } finally {
+        btnSubmit.disabled = false;
+        btnSubmit.innerHTML = `<i class="bi bi-send-fill fs-5"></i> <span>Kirim Pengaduan</span>`;
+      }
+    });
+  </script>
+</BaseLayout>

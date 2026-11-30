@@ -1,0 +1,53 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { getActiveKuaConfig } from '@/lib/kuaConfig';
+
+const activeKua = getActiveKuaConfig();
+---
+
+<BaseLayout title={`SI-TERPADU - ${activeKua.fullLabel}`}>
+  <div class="container d-flex flex-column align-items-center justify-content-center flex-grow-1 text-center py-3 py-md-5 px-3 my-auto" style="min-height: calc(100vh - 160px);">
+
+    <!-- Judul Selamat Datang -->
+    <h1 class="fw-extrabold mb-2 text-uppercase hero-animate-1" style="font-size: clamp(1.9rem, 7vw, 3.4rem); letter-spacing: 1.5px; font-weight: 800;">
+      <span class="text-gradient-white-gold">SELAMAT DATANG</span>
+    </h1>
+    <div class="mb-4 mb-md-5 text-center px-2" style="max-width: 720px;">
+      <h5 class="fw-extrabold text-uppercase mb-2 hero-animate-2" style="font-size: clamp(0.84rem, 2.8vw, 1.25rem); letter-spacing: 0.8px; line-height: 1.5; font-weight: 800;">
+        <span class="text-gradient-white-gold-subtle">SISTEM INFORMASI LAYANAN BUKU TAMU DIGITAL &amp; PENGADUAN MASYARAKAT</span>
+      </h5>
+      <div class="d-block mt-2 hero-animate-3">
+        <span class="fw-extrabold text-uppercase text-gradient-white-gold" style="font-size: clamp(0.95rem, 3vw, 1.3rem); letter-spacing: 1.5px; font-weight: 800;">{activeKua.fullLabel.toUpperCase()}</span>
+      </div>
+    </div>
+
+    <!-- Pilihan Menu Utama (1 Kartu Terpusat Bersih & Modern) -->
+    <div class="row justify-content-center g-3 g-md-4 w-100" style="max-width: 480px;">
+
+      <!-- Kartu: Buku Tamu -->
+      <div class="col-12">
+        <div class="card glass-card p-4 p-lg-5 h-100 border-0 d-flex flex-column text-center position-relative overflow-hidden">
+          <div class="position-absolute top-0 start-0 w-100" style="height: 5px; background: linear-gradient(90deg, #10b981, #059669);"></div>
+
+          <div class="mb-3 text-success">
+            <div class="d-inline-flex p-3 rounded-circle" style="background: #ecfdf5;">
+              <i class="bi bi-journal-text" style="font-size: 2.5rem; line-height: 1;"></i>
+            </div>
+          </div>
+
+          <h4 class="fw-bold text-success mb-2">Buku Tamu</h4>
+          <p class="small fw-medium flex-grow-1 mb-4" style="color: #4a5568; line-height: 1.6;">
+            Isi daftar hadir digital untuk keperluan pemeriksaan berkas nikah, bimbingan keluarga sakinah, konsultasi syariah, pengaduan, maupun layanan kepuasan di KUA.
+          </p>
+
+          <a href="/buku-tamu" class="btn btn-success w-100 mt-auto rounded-pill shadow px-4 py-3 fw-bold d-inline-flex align-items-center justify-content-center gap-2" style="font-size: 1rem; background-color: #059669; border: none;">
+            <i class="bi bi-pencil-square"></i>
+            <span>Isi Keperluan Tamu</span>
+          </a>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+</BaseLayout>

@@ -1,0 +1,350 @@
+---
+Astro.response.status = 404;
+---
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/png" href="/logo-kemenag.png" />
+  <title>404 - Halaman Tidak Tersedia | SI-TERPADU</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --neon: #00ff66;
+      --neon-dim: rgba(0, 255, 102, 0.25);
+      --bg-dark: #030a06;
+      --panel-bg: rgba(5, 18, 11, 0.88);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'JetBrains Mono', 'Courier New', monospace;
+      background-color: var(--bg-dark);
+      color: #d1fae5;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+      padding: 20px;
+    }
+
+    /* Matrix Rain Canvas */
+    #matrixCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      opacity: 0.28;
+      pointer-events: none;
+    }
+
+    /* Subtle CRT Scanlines */
+    .scanlines {
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 2px,
+        rgba(0, 0, 0, 0.28) 3px,
+        rgba(0, 0, 0, 0.28) 4px
+      );
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* Emergency Screen Vignette Glow */
+    .emergency-vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      animation: vignettePulse 1.1s ease-in-out infinite;
+    }
+
+    @keyframes vignettePulse {
+      0%, 100% {
+        box-shadow: inset 0 0 110px rgba(239, 68, 68, 0.38);
+      }
+      50% {
+        box-shadow: inset 0 0 40px rgba(239, 68, 68, 0.08);
+      }
+    }
+
+    /* Open Content Container (Tanpa Kotak) */
+    .terminal-card {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 680px;
+      background: transparent;
+    }
+
+    /* Logo Danger Berkedip Darurat di Belakang Konten */
+    .danger-bg-wrapper {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .danger-icon-blink {
+      width: 340px;
+      height: 340px;
+      color: #ef4444;
+      filter: drop-shadow(0 0 32px rgba(239, 68, 68, 0.9));
+      animation: dangerBlink 0.9s infinite ease-in-out;
+    }
+
+    @keyframes dangerBlink {
+      0%, 100% {
+        opacity: 0.45;
+        transform: scale(1);
+        filter: drop-shadow(0 0 40px rgba(239, 68, 68, 0.95));
+      }
+      45% {
+        opacity: 0.08;
+        transform: scale(0.95);
+        filter: drop-shadow(0 0 8px rgba(239, 68, 68, 0.25));
+      }
+      55% {
+        opacity: 0.40;
+        transform: scale(1.03);
+        filter: drop-shadow(0 0 36px rgba(245, 158, 11, 0.85));
+      }
+    }
+
+    .terminal-body {
+      position: relative;
+      z-index: 2;
+      padding: 24px 20px;
+      text-align: center;
+    }
+
+    /* Glitch 404 */
+    .glitch-404 {
+      position: relative;
+      font-size: clamp(4.2rem, 12vw, 6.5rem);
+      font-weight: 800;
+      color: var(--neon);
+      letter-spacing: 6px;
+      line-height: 1;
+      text-shadow: 0 0 18px rgba(0, 255, 102, 0.65);
+      display: inline-block;
+      margin-bottom: 10px;
+      animation: glitchSkew 3.5s infinite linear alternate-reverse;
+    }
+
+    .glitch-404::before,
+    .glitch-404::after {
+      content: '404';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .glitch-404::before {
+      color: #00e5ff;
+      z-index: -1;
+      animation: glitchTop 2.2s infinite linear alternate-reverse;
+      clip-path: polygon(0 0, 100% 0, 100% 42%, 0 42%);
+    }
+
+    .glitch-404::after {
+      color: #ff2a6d;
+      z-index: -2;
+      animation: glitchBottom 1.8s infinite linear alternate-reverse;
+      clip-path: polygon(0 60%, 100% 60%, 100% 100%, 0 100%);
+    }
+
+    @keyframes glitchTop {
+      0%, 88%, 100% { transform: translate(0, 0); }
+      90% { transform: translate(-3px, -2px); }
+      94% { transform: translate(3px, 1px); }
+    }
+
+    @keyframes glitchBottom {
+      0%, 85%, 100% { transform: translate(0, 0); }
+      88% { transform: translate(3px, 2px); }
+      92% { transform: translate(-2px, -1px); }
+    }
+
+    @keyframes glitchSkew {
+      0%, 92%, 100% { transform: skew(0deg); }
+      94% { transform: skew(3deg); }
+      96% { transform: skew(-2deg); }
+    }
+
+    .status-tag {
+      display: inline-block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 2px;
+      color: #030a06;
+      background: var(--neon);
+      padding: 4px 12px;
+      border-radius: 4px;
+      margin-bottom: 22px;
+      box-shadow: 0 0 14px rgba(0, 255, 102, 0.45);
+    }
+
+    .target-path-text {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #f87171;
+      margin-bottom: 18px;
+      letter-spacing: 0.4px;
+    }
+
+    .message-text {
+      font-size: 1rem;
+      line-height: 1.9;
+      color: #ecfdf5;
+      font-weight: 600;
+    }
+
+    /* Button Beranda langsung di teks "beranda" */
+    .btn-beranda-hacker {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: 4px;
+      padding: 5px 16px;
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: #030a06;
+      background: var(--neon);
+      border: 2px solid var(--neon);
+      border-radius: 6px;
+      text-decoration: none;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      box-shadow: 0 0 16px rgba(0, 255, 102, 0.5);
+      transition: all 0.2s ease;
+      vertical-align: middle;
+    }
+
+    .btn-beranda-hacker:hover {
+      background: transparent;
+      color: var(--neon);
+      box-shadow: 0 0 24px rgba(0, 255, 102, 0.8);
+      transform: translateY(-2px);
+    }
+
+    @media (max-width: 576px) {
+      .terminal-body {
+        padding: 20px 14px;
+      }
+      .danger-icon-blink {
+        width: 240px;
+        height: 240px;
+      }
+      .message-text {
+        font-size: 0.9rem;
+        line-height: 1.75;
+      }
+      .btn-beranda-hacker {
+        margin-top: 10px;
+        margin-left: 0;
+        padding: 8px 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="matrixCanvas"></canvas>
+  <div class="scanlines"></div>
+  <div class="emergency-vignette"></div>
+
+  <div class="terminal-card">
+    <!-- Logo Danger Berkedip di Belakang -->
+    <div class="danger-bg-wrapper" aria-hidden="true">
+      <svg class="danger-icon-blink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+        <line x1="12" y1="9" x2="12" y2="13.5" stroke-width="2.4"></line>
+        <circle cx="12" cy="17.2" r="0.9" fill="currentColor"></circle>
+      </svg>
+    </div>
+
+    <div class="terminal-body">
+      <div class="glitch-404">404</div>
+      <div>
+        <span class="status-tag">SYSTEM // PAGE_NOT_FOUND</span>
+      </div>
+
+      <div class="target-path-text">
+        Target path tidak ditemukan di direktori server.
+      </div>
+
+      <p class="message-text">
+        Mohon maaf, halaman yang Anda cari tidak tersedia. Silakan kembali ke
+        <a href="/" class="btn-beranda-hacker">
+          <span>&gt;_ Beranda</span>
+        </a>
+      </p>
+    </div>
+  </div>
+
+  <script is:inline>
+    // Tampilkan path yang diakses user di log terminal
+    const reqPathEl = document.getElementById('reqPath');
+    if (reqPathEl) {
+      reqPathEl.textContent = window.location.pathname;
+    }
+
+    // Matrix Rain Effect (Ringan 2D)
+    const canvas = document.getElementById('matrixCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    const chars = '01ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%&*';
+    const fontSize = 14;
+    let columns = Math.floor(canvas.width / fontSize);
+    let drops = Array(columns).fill(1);
+
+    function drawMatrix() {
+      ctx.fillStyle = 'rgba(3, 10, 6, 0.08)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = '#00ff66';
+      ctx.font = fontSize + 'px monospace';
+
+      for (let i = 0; i < drops.length; i++) {
+        const text = chars.charAt(Math.floor(Math.random() * chars.length));
+        ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+
+        if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+          drops[i] = 0;
+        }
+        drops[i]++;
+      }
+    }
+
+    setInterval(drawMatrix, 45);
+  </script>
+</body>
+</html>

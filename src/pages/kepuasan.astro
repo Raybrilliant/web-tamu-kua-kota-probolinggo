@@ -1,0 +1,339 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+
+const initialTicketId = Astro.url.searchParams.get('ticketId') || '';
+---
+
+<BaseLayout title="Survei Kepuasan Layanan - KUA Kota Probolinggo">
+  <div class="container py-3 position-relative" style="max-width: 680px;">
+    
+    <!-- Tombol Kembali -->
+    <div class="mb-2 d-flex gap-2">
+      <a href="/buku-tamu" class="btn btn-light btn-sm rounded-pill shadow-sm text-success fw-bold d-inline-flex align-items-center gap-1.5 px-3 py-1.5 border" style="backdrop-filter: blur(8px);">
+        <i class="bi bi-arrow-left"></i>
+        <span>Buku Tamu</span>
+      </a>
+      <a href="/" class="btn btn-light btn-sm rounded-pill shadow-sm text-secondary fw-bold d-inline-flex align-items-center gap-1.5 px-3 py-1.5 border" style="backdrop-filter: blur(8px);">
+        <i class="bi bi-house"></i>
+        <span>Beranda</span>
+      </a>
+    </div>
+
+    <!-- Container Card -->
+    <div class="form-container-card p-4 p-sm-5 position-relative" style="max-width: 680px;">
+      
+      <!-- Top Decorative Accent -->
+      <div class="position-absolute top-0 start-0 w-100" style="height: 6px; background: linear-gradient(90deg, #3b82f6, #1d4ed8, #60a5fa);"></div>
+
+      <!-- Header -->
+      <div class="text-center mb-4">
+        <div class="mb-3">
+          <img src="/logo-kemenag.png" alt="Logo Kemenag" width="56" height="56" style="object-fit: contain; filter: drop-shadow(0 3px 6px rgba(0,0,0,0.15));">
+        </div>
+        <h1 class="title-kua mb-0 fw-extrabold" style="color: #1e3a8a; font-size: clamp(1.1rem, 4.2vw, 1.45rem); line-height: 1.3;">KANTOR URUSAN AGAMA KOTA PROBOLINGGO</h1>
+        
+        <div class="d-flex align-items-center justify-content-center gap-2 my-2">
+          <hr style="width: 32px; border-top: 2.5px solid #2563eb; opacity: 1; margin: 0;">
+          <span class="subtitle-kua fw-bold" style="color: #2563eb; letter-spacing: 1.5px; font-size: 0.85rem;">SURVEI KEPUASAN PELAYANAN</span>
+          <hr style="width: 32px; border-top: 2.5px solid #2563eb; opacity: 1; margin: 0;">
+        </div>
+
+        <p class="small text-muted mb-0 mt-2">
+          Masukkan nomor tiket kunjungan Anda (contoh: <code>TMU-...</code>) untuk memuat kuesioner survei resmi.
+        </p>
+      </div>
+
+      <!-- Step 1: Validasi Tiket & Pilih Jenis Survei -->
+      <div class="p-3 bg-light rounded-4 border mb-4">
+        <div class="row g-2 align-items-end">
+          <div class="col-sm-5">
+            <label class="custom-form-label" style="color: #1e3a8a;">JENIS SURVEI</label>
+            <select id="surveyType" class="form-select">
+              <option value="SPKP" selected>SPKP (Kualitas Pelayanan)</option>
+              <option value="SPAK">SPAK (Persepsi Anti Korupsi)</option>
+            </select>
+          </div>
+          <div class="col-sm-4">
+            <label class="custom-form-label" style="color: #1e3a8a;">NOMOR TIKET <span class="text-danger">*</span></label>
+            <input type="text" id="ticketId" class="form-control font-monospace" placeholder="TMU-..." value={initialTicketId} />
+          </div>
+          <div class="col-sm-3">
+            <button type="button" id="btnLoadSurvey" class="btn btn-primary w-100 fw-bold rounded-3 py-2" style="background-color: #2563eb; border: none;">
+              <i class="bi bi-search me-1"></i> Muat Form
+            </button>
+          </div>
+        </div>
+        <div id="ticketStatusMsg" class="small mt-2 d-none"></div>
+      </div>
+
+      <!-- Step 2: Form Kuesioner (Muncul setelah tiket valid) -->
+      <form id="formKepuasan" class="d-flex flex-column gap-3 d-none">
+        
+        <!-- Data Responden -->
+        <div class="row g-2">
+          <div class="col-sm-4">
+            <label class="custom-form-label" style="color: #1e3a8a;">USIA (TAHUN) <span class="text-danger">*</span></label>
+            <input type="number" id="usia" class="form-control" min="10" max="120" value="28" required />
+          </div>
+          <div class="col-sm-4">
+            <label class="custom-form-label" style="color: #1e3a8a;">PENDIDIKAN <span class="text-danger">*</span></label>
+            <select id="pendidikanTerakhir" class="form-select" required>
+              <option value="1">1. Tidak Sekolah</option>
+              <option value="2">2. SD</option>
+              <option value="3">3. SMP</option>
+              <option value="4" selected>4. SMA / Sederajat</option>
+              <option value="5">5. D1 - D3</option>
+              <option value="6">6. D4 / S1</option>
+              <option value="7">7. S2</option>
+              <option value="8">8. S3</option>
+            </select>
+          </div>
+          <div class="col-sm-4">
+            <label class="custom-form-label" style="color: #1e3a8a;">PEKERJAAN <span class="text-danger">*</span></label>
+            <select id="jenisPekerjaan" class="form-select" required>
+              <option value="1">1. ASN</option>
+              <option value="2">2. TNI / POLRI</option>
+              <option value="3" selected>3. Swasta</option>
+              <option value="4">4. Wiraswasta</option>
+              <option value="5">5. Ibu Rumah Tangga</option>
+              <option value="6">6. Pelajar / Mahasiswa</option>
+              <option value="7">7. Petani / Nelayan</option>
+              <option value="8">8. Freelance</option>
+              <option value="9">9. Pensiunan</option>
+              <option value="10">10. Tidak Bekerja</option>
+              <option value="11">11. Lain-lain</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="custom-form-label" style="color: #1e3a8a;">DISABILITAS <span class="text-muted text-lowercase fw-normal">(kosongkan jika tidak ada)</span></label>
+          <select id="disabilitas" class="form-select">
+            <option value="" selected>Tidak Ada Disabilitas</option>
+            <option value="1">1. Fisik</option>
+            <option value="2">2. Intelektual</option>
+            <option value="3">3. Mental</option>
+            <option value="4">4. Sensorik</option>
+          </select>
+        </div>
+
+        <hr class="my-1 opacity-25">
+
+        <!-- Pertanyaan Dinamis dari API -->
+        <div>
+          <label class="custom-form-label mb-2" style="color: #1e3a8a;">
+            <i class="bi bi-list-check text-primary fs-6"></i> PERTANYAAN SURVEI PELAYANAN <span class="text-danger">*</span>
+          </label>
+          <div id="questionsContainer" class="d-flex flex-column gap-3"></div>
+        </div>
+
+        <hr class="my-1 opacity-25">
+
+        <!-- Kepercayaan Pemerintah & Petugas -->
+        <div class="row g-2">
+          <div class="col-sm-6">
+            <label class="custom-form-label" style="color: #1e3a8a;">KEPERCAYAAN PEM. PUSAT (1-10)</label>
+            <input type="number" id="kepercayaanPusat" class="form-control" min="1" max="10" value="9" required />
+          </div>
+          <div class="col-sm-6">
+            <label class="custom-form-label" style="color: #1e3a8a;">KEPERCAYAAN PEM. DAERAH (1-10)</label>
+            <input type="number" id="kepercayaanDaerah" class="form-control" min="1" max="10" value="9" required />
+          </div>
+        </div>
+
+        <div>
+          <label class="custom-form-label" style="color: #1e3a8a;">PENILAIAN PELAYANAN PETUGAS</label>
+          <div class="row g-2">
+            <div class="col-6">
+              <input type="radio" class="btn-check" name="penilaianPetugas" id="petugasPuas" value="PUAS" checked>
+              <label class="btn btn-outline-success w-100 py-2.5 fw-bold rounded-3" for="petugasPuas">
+                😊 PUAS
+              </label>
+            </div>
+            <div class="col-6">
+              <input type="radio" class="btn-check" name="penilaianPetugas" id="petugasTidakPuas" value="TIDAK_PUAS">
+              <label class="btn btn-outline-danger w-100 py-2.5 fw-bold rounded-3" for="petugasTidakPuas">
+                😞 TIDAK PUAS
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Kritik & Saran -->
+        <div>
+          <label class="custom-form-label" style="color: #1e3a8a;">
+            <i class="bi bi-chat-heart text-primary fs-6"></i> KRITIK &amp; SARAN <span class="text-muted text-lowercase fw-normal">(opsional)</span>
+          </label>
+          <textarea id="kritikSaran" class="form-control" rows="3" placeholder="Tuliskan masukan atau saran untuk peningkatan layanan..."></textarea>
+        </div>
+
+        <!-- Tombol Kirim -->
+        <button type="submit" id="btnSubmitKepuasan" class="btn btn-primary w-100 py-3 rounded-pill fw-bold shadow mt-2 d-flex align-items-center justify-content-center gap-2" style="background-color: #2563eb; border: none; font-size: 1rem;">
+          <i class="bi bi-send-check-fill fs-5"></i>
+          <span>Kirim Jawaban Survei</span>
+        </button>
+
+      </form>
+    </div>
+  </div>
+
+  <script is:inline>
+    const btnLoadSurvey = document.getElementById('btnLoadSurvey');
+    const inputTicketId = document.getElementById('ticketId');
+    const selectSurveyType = document.getElementById('surveyType');
+    const ticketStatusMsg = document.getElementById('ticketStatusMsg');
+    const formKepuasan = document.getElementById('formKepuasan');
+    const questionsContainer = document.getElementById('questionsContainer');
+    const btnSubmit = document.getElementById('btnSubmitKepuasan');
+
+    let loadedQuestions = [];
+
+    async function loadSurveyForm() {
+      const ticketId = inputTicketId.value.trim();
+      const surveyType = selectSurveyType.value;
+
+      if (!ticketId) {
+        ticketStatusMsg.className = 'small mt-2 text-danger fw-semibold';
+        ticketStatusMsg.textContent = 'Mohon masukkan nomor tiket terlebih dahulu.';
+        ticketStatusMsg.classList.remove('d-none');
+        return;
+      }
+
+      btnLoadSurvey.disabled = true;
+      btnLoadSurvey.innerHTML = `<span class="spinner-border spinner-border-sm"></span>`;
+      ticketStatusMsg.classList.add('d-none');
+
+      try {
+        const res = await fetch(`/api/kepuasan?action=form&surveyType=${encodeURIComponent(surveyType)}&ticketId=${encodeURIComponent(ticketId)}`);
+        const json = await res.json();
+
+        if (res.ok && json.success && json.data) {
+          loadedQuestions = Array.isArray(json.data.questions) ? json.data.questions : [];
+          renderQuestions(loadedQuestions);
+          formKepuasan.classList.remove('d-none');
+          ticketStatusMsg.className = 'small mt-2 text-success fw-semibold';
+          ticketStatusMsg.innerHTML = `<i class="bi bi-check-circle-fill me-1"></i> Form survei ${surveyType} berhasil dimuat (${loadedQuestions.length} pertanyaan).`;
+          ticketStatusMsg.classList.remove('d-none');
+        } else {
+          formKepuasan.classList.add('d-none');
+          ticketStatusMsg.className = 'small mt-2 text-danger fw-semibold';
+          ticketStatusMsg.innerHTML = `<i class="bi bi-exclamation-triangle-fill me-1"></i> ${json.message || 'Tiket tidak ditemukan atau survei sudah pernah diisi.'}`;
+          ticketStatusMsg.classList.remove('d-none');
+        }
+      } catch (err) {
+        ticketStatusMsg.className = 'small mt-2 text-danger fw-semibold';
+        ticketStatusMsg.textContent = 'Gagal terhubung ke server survei.';
+        ticketStatusMsg.classList.remove('d-none');
+      } finally {
+        btnLoadSurvey.disabled = false;
+        btnLoadSurvey.innerHTML = `<i class="bi bi-search me-1"></i> Muat Form`;
+      }
+    }
+
+    function renderQuestions(questions) {
+      questionsContainer.innerHTML = '';
+      if (questions.length === 0) {
+        questionsContainer.innerHTML = '<div class="text-muted small">Tidak ada pertanyaan aktif.</div>';
+        return;
+      }
+
+      questions.forEach((q, idx) => {
+        const qId = q.id || q.questionId;
+        const qText = q.question || q.pertanyaan || `Pertanyaan #${idx + 1}`;
+        const card = document.createElement('div');
+        card.className = 'p-3 bg-light rounded-3 border';
+        card.innerHTML = `
+          <div class="fw-semibold text-dark small mb-2">${idx + 1}. ${qText}</div>
+          <div class="row g-1.5 text-center">
+            ${[1, 2, 3, 4].map((val) => {
+              const labels = { 1: '1 - Kurang', 2: '2 - Cukup', 3: '3 - Baik', 4: '4 - Sangat Baik' };
+              const checked = val === 4 ? 'checked' : '';
+              return `
+                <div class="col-6 col-sm-3">
+                  <input type="radio" class="btn-check" name="q_${qId}" id="q_${qId}_${val}" value="${val}" ${checked} required>
+                  <label class="btn btn-outline-primary btn-sm w-100 py-1.5 fw-semibold" for="q_${qId}_${val}" style="font-size: 0.75rem;">
+                    ${labels[val]}
+                  </label>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+        questionsContainer.appendChild(card);
+      });
+    }
+
+    btnLoadSurvey.addEventListener('click', loadSurveyForm);
+    selectSurveyType.addEventListener('change', () => {
+      if (inputTicketId.value.trim()) loadSurveyForm();
+    });
+
+    if (inputTicketId.value.trim()) {
+      loadSurveyForm();
+    }
+
+    formKepuasan.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const answers = loadedQuestions.map((q) => {
+        const qId = Number(q.id || q.questionId);
+        const checked = document.querySelector(`input[name="q_${qId}"]:checked`);
+        return {
+          questionId: qId,
+          nilai: checked ? Number(checked.value) : 4
+        };
+      });
+
+      const petugasEl = document.querySelector('input[name="penilaianPetugas"]:checked');
+
+      const payload = {
+        surveyType: selectSurveyType.value,
+        ticketId: inputTicketId.value.trim(),
+        pendidikanTerakhir: Number(document.getElementById('pendidikanTerakhir').value),
+        usia: Number(document.getElementById('usia').value),
+        jenisPekerjaan: Number(document.getElementById('jenisPekerjaan').value),
+        disabilitas: document.getElementById('disabilitas').value,
+        kritikSaran: document.getElementById('kritikSaran').value.trim(),
+        kepercayaanPusat: Number(document.getElementById('kepercayaanPusat').value),
+        kepercayaanDaerah: Number(document.getElementById('kepercayaanDaerah').value),
+        penilaianPetugas: petugasEl ? petugasEl.value : 'PUAS',
+        answers
+      };
+
+      btnSubmit.disabled = true;
+      btnSubmit.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>Mengirim...`;
+
+      try {
+        const res = await fetch('/api/kepuasan', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const result = await res.json();
+
+        if (res.ok && result.success) {
+          if (typeof confetti === 'function') {
+            confetti({ particleCount: 70, spread: 60, origin: { y: 0.6 } });
+          }
+
+          Swal.fire({
+            icon: 'success',
+            title: 'Terima Kasih!',
+            text: 'Jawaban survei kepuasan Anda telah berhasil dikirim ke sistem KEMENAG.',
+            confirmButtonColor: '#2563eb',
+            confirmButtonText: 'Selesai'
+          }).then(() => {
+            window.location.href = '/';
+          });
+        } else {
+          Swal.fire('Gagal', result.message || 'Gagal mengirim survei.', 'error');
+        }
+      } catch (err) {
+        Swal.fire('Error', 'Koneksi terputus.', 'error');
+      } finally {
+        btnSubmit.disabled = false;
+        btnSubmit.innerHTML = `<i class="bi bi-send-check-fill fs-5"></i> <span>Kirim Jawaban Survei</span>`;
+      }
+    });
+  </script>
+</BaseLayout>

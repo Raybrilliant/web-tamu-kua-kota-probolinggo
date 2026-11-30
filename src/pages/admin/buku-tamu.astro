@@ -1,0 +1,269 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import { getAdminSession, getAdminToken } from '@/lib/auth';
+import { remoteApiFetch } from '@/lib/remoteApi';
+import { resolveUserKuaFilter } from '@/lib/wonoasihFilter';
+import { findKuaOption } from '@/lib/kuaConfig';
+
+const token = getAdminToken(Astro.cookies);
+const sessionUser = getAdminSession(Astro.cookies);
+const kuaFilter = resolveUserKuaFilter(sessionUser);
+const reportKua = kuaFilter ? findKuaOption(kuaFilter) : null;
+const reportName = reportKua?.value || 'Kota Probolinggo';
+const reportLabel = reportKua?.fullLabel || 'Kota Probolinggo';
+
+const search = Astro.url.searchParams.get('q') || '';
+const from = Astro.url.searchParams.get('from') || '';
+const to = Astro.url.searchParams.get('to') || '';
+
+const params = new URLSearchParams({ limit: '50' });
+if (kuaFilter) params.set('kua', kuaFilter);
+if (search) params.set('q', search);
+if (from) params.set('from', from);
+if (to) params.set('to', to);
+
+const res = await remoteApiFetch(`/api/v1/tamu/?${params.toString()}`, { token });
+const guests: any[] = Array.isArray(res.data?.data) ? res.data.data : [];
+const totalRecords = Number(res.data?.pagination?.total ?? guests.length);
+---
+
+<AdminLayout title="Data Buku Tamu" activeTab="buku-tamu">
+  <!-- Controls & Export Toolbar -->
+  <div class="card-modern p-4 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+      <div>
+        <h5 class="fw-bold mb-1 text-dark">Data Pengunjung Buku Tamu</h5>
+        <div class="text-muted small">Total <strong>{totalRecords}</strong> catatan buku tamu ditemukan dari API Kemenag</div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-3 py-1.5 fw-semibold d-flex align-items-center gap-1.5" onclick="exportToExcel()">
+          <i class="bi bi-file-earmark-excel-fill"></i>
+          <span>Unduh Excel (.xlsx)</span>
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3 py-1.5 fw-semibold d-flex align-items-center gap-1.5" onclick="exportToPDF()">
+          <i class="bi bi-file-earmark-pdf-fill"></i>
+          <span>Unduh PDF (.pdf)</span>
+        </button>
+      </div>
+    </div>
+
+    <hr class="my-3 opacity-25">
+
+    <!-- Filters Form -->
+    <form method="GET" class="row g-2 align-items-center">
+      <div class="col-md-4">
+        <div class="input-group input-group-sm">
+          <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-search"></i></span>
+          <input type="text" name="q" class="form-control border-start-0 rounded-end-pill" placeholder="Cari nama, WA, atau tiket..." value={search} />
+        </div>
+      </div>
+
+      <div class="col-6 col-md-3">
+        <input type="date" name="from" class="form-control form-control-sm rounded-pill" value={from} title="Dari Tanggal" />
+      </div>
+
+      <div class="col-6 col-md-3">
+        <input type="date" name="to" class="form-control form-control-sm rounded-pill" value={to} title="Sampai Tanggal" />
+      </div>
+
+      <div class="col-auto">
+        <button type="submit" class="btn btn-sm btn-dark rounded-pill px-3">Filter</button>
+        {(search || from || to) && (
+          <a href="/admin/buku-tamu" class="btn btn-sm btn-link text-muted text-decoration-none">Reset</a>
+        )}
+      </div>
+    </form>
+  </div>
+
+  <!-- Table Card -->
+  <div class="card-modern overflow-hidden">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0" id="tableBukuTamu" style="font-size: 0.88rem;">
+        <thead class="table-light">
+          <tr>
+            <th class="ps-4" style="width: 50px;">No</th>
+            <th>Tiket &amp; Waktu</th>
+            <th>Nama Pengunjung</th>
+            <th>Kontak / WA</th>
+            <th>Wilayah &amp; Alamat</th>
+            <th>Layanan KUA</th>
+            <th>Keperluan Lainnya</th>
+            <th>Bukti / TTD</th>
+            <th class="text-end pe-4">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {guests.length === 0 ? (
+            <tr>
+              <td colspan="9" class="text-center py-5 text-muted">
+                <i class="bi bi-inbox fs-1 d-block mb-2 text-secondary opacity-50"></i>
+                Tidak ada data buku tamu yang ditemukan dari API.
+              </td>
+            </tr>
+          ) : (
+            guests.map((g, idx) => {
+              const wa = g.waNumber || '';
+              const waClean = wa.replace(/\D/g, '').replace(/^0/, '62');
+              const displayLayanan = g.layananTitle || (g.keperluanType === 'lainnya' ? 'Keperluan Lainnya' : 'Layanan KUA');
+              const displayKeperluan = g.keperluanLainnya || '-';
+              const displayFoto = g.fotoUrl || null;
+
+              return (
+                <tr>
+                  <td class="ps-4 fw-bold text-muted">{idx + 1}</td>
+                  <td>
+                    <span class="badge bg-light text-dark border font-monospace px-2 py-1 mb-1 d-inline-flex align-items-center gap-1" style="font-size: 0.72rem;">
+                      <i class="bi bi-ticket-perforated-fill text-success"></i>
+                      <span>{g.ticketId || `#${g.id}`}</span>
+                    </span>
+                    <div class="fw-semibold text-dark" style="font-size: 0.8rem;">
+                      {g.createdAt ? new Date(g.createdAt).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '-'}
+                    </div>
+                    <div class="text-muted small" style="font-size: 0.7rem;">
+                      {g.createdAt ? new Date(g.createdAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB' : ''}
+                    </div>
+                  </td>
+                  <td>
+                    <div class="fw-bold text-dark">{g.nama}</div>
+                    {g.asalInstansi && (
+                      <div class="text-muted small" style="font-size: 0.72rem;">
+                        <i class="bi bi-building me-1"></i>{g.asalInstansi}
+                      </div>
+                    )}
+                    {g.kua && (
+                      <div class="text-success small fw-semibold" style="font-size: 0.7rem;">{g.kua}</div>
+                    )}
+                  </td>
+                  <td>
+                    {wa ? (
+                      <a href={`https://wa.me/${waClean}`} target="_blank" class="btn btn-sm btn-light border rounded-pill px-2 py-0 text-success text-decoration-none d-inline-flex align-items-center gap-1" style="font-size: 0.75rem;">
+                        <i class="bi bi-whatsapp"></i>
+                        <span>{wa}</span>
+                      </a>
+                    ) : (
+                      <span class="text-muted small">-</span>
+                    )}
+                  </td>
+                  <td>
+                    <div class="text-secondary small text-truncate" style="max-width: 190px;" title={g.alamat || ''}>
+                      {g.alamat || '-'}
+                    </div>
+                    <div class="text-muted" style="font-size: 0.7rem;">
+                      {[g.kelurahan, g.kecamatan, g.kota].filter(Boolean).join(', ')}
+                    </div>
+                  </td>
+                  <td>
+                    <span class="badge rounded-pill fw-semibold text-wrap text-start" style="background: #ecfdf5; color: #047857; font-size: 0.75rem; max-width: 200px;">
+                      {displayLayanan}
+                    </span>
+                  </td>
+                  <td>
+                    <span class="text-muted small d-inline-block text-truncate" style="max-width: 140px;" title={displayKeperluan}>
+                      {displayKeperluan}
+                    </span>
+                  </td>
+                  <td>
+                    {displayFoto ? (
+                      <button type="button" class="btn btn-sm btn-light border rounded-pill px-2.5 py-1 text-emerald-800 d-inline-flex align-items-center gap-1" style="font-size: 0.75rem;" onclick={`showSignatureModal('${encodeURIComponent(displayFoto)}', '${encodeURIComponent(g.nama)}')`}>
+                        <i class="bi bi-eye"></i>
+                        <span>Lihat Bukti</span>
+                      </button>
+                    ) : (
+                      <span class="text-muted small">-</span>
+                    )}
+                  </td>
+                  <td class="text-end pe-4">
+                    <button type="button" class="btn btn-sm btn-outline-danger rounded-circle p-1" title="Hapus Data" onclick={`hapusDataTamu(${g.id}, '${encodeURIComponent(g.nama)}')`}>
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  </td>
+                </tr>
+              );
+            })
+          )}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script is:inline define:vars={{ reportName, reportLabel }}>
+    function showSignatureModal(encodedTtd, encodedNama) {
+      const ttd = decodeURIComponent(encodedTtd);
+      const nama = decodeURIComponent(encodedNama);
+
+      Swal.fire({
+        title: `Bukti / Tanda Tangan: ${nama}`,
+        imageUrl: ttd,
+        imageAlt: 'Bukti Kehadiran Digital',
+        imageHeight: 180,
+        confirmButtonColor: '#059669',
+        confirmButtonText: 'Tutup'
+      });
+    }
+
+    async function hapusDataTamu(id, encodedNama) {
+      const nama = decodeURIComponent(encodedNama);
+      const confirmResult = await Swal.fire({
+        title: 'Hapus Data Tamu?',
+        text: `Apakah Anda yakin ingin menghapus catatan kunjungan dari "${nama}"?`,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#dc2626',
+        cancelButtonColor: '#64748b',
+        confirmButtonText: 'Ya, Hapus!',
+        cancelButtonText: 'Batal'
+      });
+
+      if (confirmResult.isConfirmed) {
+        try {
+          const res = await fetch(`/api/v1/tamu/${id}`, {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' }
+          });
+          const result = await res.json();
+          if (res.ok && result.success) {
+            Swal.fire({
+              icon: 'success',
+              title: 'Terhapus!',
+              text: 'Data buku tamu telah berhasil dihapus.',
+              confirmButtonColor: '#059669',
+              timer: 1500
+            }).then(() => window.location.reload());
+          } else {
+            Swal.fire('Gagal', result.message || 'Tidak dapat menghapus data.', 'error');
+          }
+        } catch (err) {
+          Swal.fire('Error', 'Terjadi kesalahan jaringan.', 'error');
+        }
+      }
+    }
+
+    function exportToExcel() {
+      const table = document.getElementById('tableBukuTamu');
+      const wb = XLSX.utils.table_to_book(table, { sheet: "BukuTamu" });
+      const nowStr = new Date().toISOString().slice(0, 10);
+      XLSX.writeFile(wb, `Laporan_Buku_Tamu_${reportName}_${nowStr}.xlsx`);
+    }
+
+    function exportToPDF() {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF('l', 'mm', 'a4');
+      doc.setFontSize(14);
+      doc.text(`Laporan Data Buku Tamu - ${reportLabel}`, 14, 15);
+      doc.setFontSize(10);
+      doc.text(`Dicetak pada: ${new Date().toLocaleString('id-ID')}`, 14, 22);
+
+      doc.autoTable({
+        html: '#tableBukuTamu',
+        startY: 28,
+        columns: [0, 1, 2, 3, 4, 5, 6],
+        styles: { fontSize: 8 }
+      });
+
+      const nowStr = new Date().toISOString().slice(0, 10);
+      doc.save(`Laporan_Buku_Tamu_${reportName}_${nowStr}.pdf`);
+    }
+  </script>
+</AdminLayout>

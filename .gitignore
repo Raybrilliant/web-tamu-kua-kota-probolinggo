@@ -1,0 +1,14 @@
+node_modules/
+.astro/
+dist/
+
+.env
+
+data/settings.json
+data/uploads/
+data/*.db
+data/*.db-shm
+data/*.db-wal
+
+*.log
+.DS_Store
